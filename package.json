@@ -11,14 +11,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@stylistic/eslint-plugin": "^5.10.0",
-    "eslint": "^10.13.0",
-    "globals": "^17.13.0",
+    "@stylistic/eslint-plugin": "^6.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
     "gulp": "^5.0.1",
     "gulp-less": "^5.0.0",
     "gulp-touch-fd": "^2.0.0",
     "less": "^4.9.1",
-    "stylelint": "^17.16.0",
-    "stylelint-config-standard": "^40.0.0"
+    "stylelint": "^18.1.0",
+    "stylelint-config-standard": "^41.1.0"
   }
 }
