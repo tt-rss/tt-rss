@@ -30,8 +30,8 @@ if [ -d util/buildscripts/ ]; then
 
   if [ -d release/dojo ]; then
     rm -rf ../dojo ../dijit
-    cp -r release/dojo/dojo ..
-    cp -r release/dojo/dijit ..
+    cp -R release/dojo/dojo ..
+    cp -R release/dojo/dijit ..
 
     cd ..
 
