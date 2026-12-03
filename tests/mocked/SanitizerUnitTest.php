@@ -811,4 +811,21 @@ final class SanitizerUnitTest extends TestCase {
 		// Invalid srcset URL should be removed
 		$this->assertStringNotContainsString('127.0.0.1', $result);
 	}
+
+	public function test_sanitize_removes_comment_containing_closing_tag_and_handler(): void {
+		$result = Sanitizer::sanitize('<p>Hello reader.</p><!--</noscript><img src=x onerror="alert(document.domain)">-->');
+
+		$this->assertStringNotContainsString('<!--', $result);
+		$this->assertStringNotContainsString('onerror', $result);
+		$this->assertStringContainsString('<p>Hello reader.</p>', $result);
+	}
+
+	public function test_sanitize_removes_standalone_comment_nodes(): void {
+		$result = Sanitizer::sanitize('<p>Before</p><!-- standalone comment --><p>After</p>');
+
+		$this->assertStringNotContainsString('<!--', $result);
+		$this->assertStringNotContainsString('standalone comment', $result);
+		$this->assertStringContainsString('<p>Before</p>', $result);
+		$this->assertStringContainsString('<p>After</p>', $result);
+	}
 }
