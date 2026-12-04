@@ -8,16 +8,16 @@ msgstr ""
 "Project-Id-Version: tt-rss git\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-29 01:22+0000\n"
-"PO-Revision-Date: 2025-11-05 17:51+0000\n"
-"Last-Translator: LaurentC <laurentc@users.noreply.hosted.weblate.org>\n"
-"Language-Team: Turkish <https://hosted.weblate.org/projects/tt-rss/webui/tr/"
-">\n"
+"PO-Revision-Date: 2026-12-04 16:10+0000\n"
+"Last-Translator: Hakan YILMAZ <hakanyilmazzz93@gmail.com>\n"
+"Language-Team: Turkish <https://hosted.weblate.org/projects/tt-rss/webui/tr/>"
+"\n"
 "Language: tr_TR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 5.15-dev\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 
 #: backend.php:55
 msgid "Use default"
@@ -56,28 +56,24 @@ msgid "Disable updates"
 msgstr "Yenilemeleri kapatın"
 
 #: backend.php:66 backend.php:76
-#, fuzzy
 msgid "15 minutes"
-msgstr "Her 15 dakikada bir"
+msgstr "15 dakika"
 
 #: backend.php:67 backend.php:77
-#, fuzzy
 msgid "30 minutes"
-msgstr "Her 30 dakikada bir"
+msgstr "30 dakika"
 
 #: backend.php:68 backend.php:78
 msgid "Hourly"
 msgstr "Saatlik"
 
 #: backend.php:69 backend.php:79
-#, fuzzy
 msgid "4 hours"
-msgstr "Her 4 saatte bir"
+msgstr "4 saat"
 
 #: backend.php:70 backend.php:80
-#, fuzzy
 msgid "12 hours"
-msgstr "Her 12 saatte bir"
+msgstr "12 saat"
 
 #: backend.php:71 backend.php:81
 msgid "Daily"
@@ -109,7 +105,7 @@ msgstr "Yönetici"
 
 #: index.php:150 prefs.php:127
 msgid "Javascript is disabled. Please enable it."
-msgstr ""
+msgstr "Javascript devre dışı. Lütfen etkinleştirin."
 
 #: index.php:154 index.php:172 index.php:338 prefs.php:134
 #: classes/Pref_Prefs.php:886 classes/Pref_Prefs.php:936
@@ -128,10 +124,8 @@ msgid "Loading, please wait..."
 msgstr "Yükleniyor, lütfen bekleyin..."
 
 #: index.php:188
-#, fuzzy
-#| msgid "Toggle embed original"
 msgid "Toggle feed list"
-msgstr "Aslını içte göstermeyi değiştir"
+msgstr "Özet akışı listesini aç/kapat"
 
 #: index.php:203 prefs.php:143 js/App.js:536
 msgid "Communication problem with server."
@@ -139,7 +133,7 @@ msgstr "Sunucu ile iletişimde problem var."
 
 #: index.php:206 prefs.php:145
 msgid "Recent entries found in event log."
-msgstr ""
+msgstr "Olay günlüğünde yeni kayıtlar bulundu."
 
 #: index.php:209 prefs.php:147
 msgid "Updates for Tiny Tiny RSS are available."
@@ -155,7 +149,7 @@ msgstr "Yazıları göster"
 
 #: index.php:224
 msgid "Adaptive"
-msgstr "Görüntüle..."
+msgstr "Uyarlanabilir"
 
 #: index.php:225
 msgid "All Articles"
@@ -217,35 +211,27 @@ msgstr "2 haftadan eski"
 
 #: index.php:268
 msgid "Switch to three panel view"
-msgstr ""
+msgstr "Üç panelli görünüme geç"
 
 #: index.php:269
 msgid "Switch to combined view"
-msgstr ""
+msgstr "Birleşik görünüme geç"
 
 #: index.php:270
-#, fuzzy
-#| msgid "Toggle widescreen mode"
 msgid "Disable widescreen mode"
-msgstr "Tam ekran görüntüle"
+msgstr "Geniş ekran kipini devre dışı bırak"
 
 #: index.php:271
-#, fuzzy
-#| msgid "Toggle widescreen mode"
 msgid "Enable widescreen mode"
-msgstr "Tam ekran görüntüle"
+msgstr "Geniş ekran kipini etkinleştir"
 
 #: index.php:272
-#, fuzzy
-#| msgid "Email article"
 msgid "Expand selected article only"
-msgstr "Yazıyı e-posta ile yolla"
+msgstr "Yalnızca seçili yazıyı genişlet"
 
 #: index.php:273
-#, fuzzy
-#| msgid "Email article"
 msgid "Expand all articles"
-msgstr "Yazıyı e-posta ile yolla"
+msgstr "Tüm yazıları genişlet"
 
 #: index.php:276
 msgid "Actions..."
@@ -253,25 +239,24 @@ msgstr "Daha fazla..."
 
 #: index.php:301
 msgid "Preferences..."
-msgstr "Tercihler"
+msgstr "Tercihler..."
 
 #: index.php:302 js/PrefHelpers.js:613
 msgid "Search..."
 msgstr "Ara..."
 
 #: index.php:303
-#, fuzzy
 msgid "Search feeds..."
-msgstr "Ara..."
+msgstr "Özet akışlarında ara..."
 
 #: index.php:304
 msgid "Feed actions:"
-msgstr "Özet akışı ile ilgili..."
+msgstr "Özet akışı eylemleri:"
 
 #: index.php:305 plugins/bookmarklets/init.php:40
 #: plugins/bookmarklets/init.php:78
 msgid "Subscribe to feed..."
-msgstr "Özet akışına üye ol"
+msgstr "Özet akışına abone ol..."
 
 #: index.php:306
 msgid "Edit this feed..."
@@ -303,9 +288,8 @@ msgid "Toggle widescreen mode"
 msgstr "Tam ekran görüntüle"
 
 #: index.php:316
-#, fuzzy
 msgid "Toggle expand all articles"
-msgstr "Yazıyı genişletmek için tıklayın"
+msgstr "Tüm yazıları genişlet/daralt"
 
 #: index.php:317
 msgid "Other actions:"
@@ -357,40 +341,32 @@ msgid "Open next feed"
 msgstr "Sonraki özet akışına geç"
 
 #: classes/RPC.php:482
-#, fuzzy
-#| msgid "Open next feed"
 msgid "Open next unread feed"
-msgstr "Sonraki özet akışına geç"
+msgstr "Sonraki okunmamış özet akışını aç"
 
 #: classes/RPC.php:483
 msgid "Open previous feed"
 msgstr "Önceki özet akışına geç"
 
 #: classes/RPC.php:484
-#, fuzzy
-#| msgid "Open previous feed"
 msgid "Open previous unread feed"
-msgstr "Önceki özet akışına geç"
+msgstr "Önceki okunmamış özet akışını aç"
 
 #: classes/RPC.php:485
-#, fuzzy
 msgid "Open next article (in combined mode, scroll down)"
-msgstr "Sonraki yazıya geç (uzun yazıları kısa geç)"
+msgstr "Sonraki yazıyı aç (birleşik kipte aşağı kaydır)"
 
 #: classes/RPC.php:486
-#, fuzzy
 msgid "Open previous article (in combined mode, scroll up)"
-msgstr "Önceki yazıya geç (uzun yazıları kısa geç)"
+msgstr "Önceki yazıyı aç (birleşik kipte yukarı kaydır)"
 
 #: classes/RPC.php:487
-#, fuzzy
 msgid "Scroll headlines by one page down"
-msgstr "İmleç altındaki yazıyı seç"
+msgstr "Başlıkları bir sayfa aşağı kaydır"
 
 #: classes/RPC.php:488
-#, fuzzy
 msgid "Scroll headlines by one page up"
-msgstr "İmleç altındaki yazıyı seç"
+msgstr "Başlıkları bir sayfa yukarı kaydır"
 
 #: classes/RPC.php:489
 msgid "Open next article"
@@ -401,23 +377,20 @@ msgid "Open previous article"
 msgstr "Önceki yazıya geç"
 
 #: classes/RPC.php:491
-#, fuzzy
 msgid "Move to next article (don't expand)"
-msgstr "Sonraki yazıya geç (okundu olarak işaretleme ve yazıyı indirme)"
+msgstr "Sonraki yazıya geç (genişletme)"
 
 #: classes/RPC.php:492
-#, fuzzy
 msgid "Move to previous article (don't expand)"
-msgstr "Önceki yazıya geç (okundu olarak işaretleme ve yazıyı indirme)"
+msgstr "Önceki yazıya geç (genişletme)"
 
 #: classes/RPC.php:493
 msgid "Show search dialog"
 msgstr "Arama geçmişini göster"
 
 #: classes/RPC.php:494
-#, fuzzy
 msgid "Cancel active search"
-msgstr "Aramayı iptal et"
+msgstr "Etkin aramayı iptal et"
 
 #: classes/RPC.php:495
 msgid "Article"
@@ -460,14 +433,12 @@ msgid "Scroll up"
 msgstr "Yukarı git"
 
 #: classes/RPC.php:505
-#, fuzzy
 msgid "Scroll down page"
-msgstr "Aşağı git"
+msgstr "Sayfayı aşağı kaydır"
 
 #: classes/RPC.php:506
-#, fuzzy
 msgid "Scroll up page"
-msgstr "Yukarı git"
+msgstr "Sayfayı yukarı kaydır"
 
 #: classes/RPC.php:507
 msgid "Select article under cursor"
@@ -487,7 +458,7 @@ msgstr "Yazı büyütmeyi değiştir (birleşik mod)"
 
 #: classes/RPC.php:512
 msgid "Toggle full article text via Readability"
-msgstr ""
+msgstr "Readability ile tam yazı metnini aç/kapat"
 
 #: classes/RPC.php:513
 msgid "Article selection"
@@ -544,21 +515,19 @@ msgstr "Yazı başlıklarını ters diz"
 
 #: classes/RPC.php:527
 msgid "Toggle headline grouping"
-msgstr ""
+msgstr "Başlık gruplamasını aç/kapat"
 
 #: classes/RPC.php:528
-#, fuzzy
 msgid "Toggle grid view"
-msgstr "Favorileri değişir"
+msgstr "Izgara görünümünü aç/kapat"
 
 #: classes/RPC.php:529
 msgid "Debug feed update"
 msgstr "Özet akışı yenilemesinde hata ayıkla"
 
 #: classes/RPC.php:530
-#, fuzzy
 msgid "Debug viewfeed()"
-msgstr "Özet akışı yenilemesinde hata ayıkla"
+msgstr "viewfeed() hata ayıklaması"
 
 #: classes/RPC.php:531 js/FeedTree.js:103
 msgid "Mark all feeds as read"
@@ -634,9 +603,8 @@ msgid "General"
 msgstr "Genel"
 
 #: classes/Pref_Prefs.php:59
-#, fuzzy
 msgid "Articles"
-msgstr "Yazı"
+msgstr "Yazılar"
 
 #: classes/Pref_Prefs.php:73
 msgid "Digest"
@@ -652,7 +620,7 @@ msgstr "Hata ayıklama"
 
 #: classes/Pref_Prefs.php:96
 msgid "Never apply these tags automatically (comma-separated list)."
-msgstr ""
+msgstr "Bu etiketleri hiçbir zaman otomatik uygulama (virgülle ayrılmış liste)."
 
 #: classes/Pref_Prefs.php:100
 msgid "Blacklisted tags"
@@ -664,56 +632,48 @@ msgstr "Öntanımlı dil"
 
 #: classes/Pref_Prefs.php:101
 msgid "Used for full-text search"
-msgstr ""
+msgstr "Tam metin aramada kullanılır"
 
 #: classes/Pref_Prefs.php:102
 msgid "Mark read on scroll"
 msgstr "Kaydırıldığında okundu olarak işaretle"
 
 #: classes/Pref_Prefs.php:102
-#, fuzzy
 msgid "Mark articles as read as you scroll past them"
-msgstr "Tüm yazıları okundu işaretle?"
+msgstr "Kaydırarak geçtiğiniz yazıları okundu olarak işaretle"
 
 #: classes/Pref_Prefs.php:103
-#, fuzzy
 msgid "Always expand articles"
-msgstr "Yazıyı genişletmek için tıklayın"
+msgstr "Yazıları her zaman genişlet"
 
 #: classes/Pref_Prefs.php:104
 msgid "Combined mode"
 msgstr "Birleşik modu"
 
 #: classes/Pref_Prefs.php:104
-#, fuzzy
 msgid "Show flat list of articles instead of separate panels"
-msgstr ""
-"Başlık ve içeriği ayrı ayrı gösterme yerine genişletilmiş yazı listesi göster"
+msgstr "Ayrı paneller yerine düz yazı listesi göster"
 
 #: classes/Pref_Prefs.php:105
-#, fuzzy
 msgid "Confirm marking feeds as read"
-msgstr "Okundu olarak işaretlemede onay iste"
+msgstr "Özet akışlarını okundu olarak işaretlerken onay iste"
 
 #: classes/Pref_Prefs.php:106
 msgid "Default update interval"
 msgstr "Öntanımlı yenileme zaman aralığı"
 
 #: classes/Pref_Prefs.php:107
-#, fuzzy
 msgid "Mark sent articles as read"
-msgstr "Tüm yazıları okundu işaretle?"
+msgstr "Gönderilen yazıları okundu olarak işaretle"
 
 #: classes/Pref_Prefs.php:108
 msgid "Enable digest"
 msgstr "Özet yollamayı etkinleştir"
 
 #: classes/Pref_Prefs.php:108
-#, fuzzy
 msgid "Send daily digest of new (and unread) headlines to your email address"
 msgstr ""
-"Bu seçenek günlük bazda yeni ve okunmamış başlıkların tanımlı e-posta "
-"adresinize yollanmasını sağlar"
+"Yeni (ve okunmamış) başlıkların günlük özetini e-posta adresinize gönder"
 
 #: classes/Pref_Prefs.php:109
 msgid "Try to send around this time"
@@ -732,51 +692,43 @@ msgid "Allows accessing this account through the API"
 msgstr "Bu hesaba API aracılığıyla erişime izin verir"
 
 #: classes/Pref_Prefs.php:111
-#, fuzzy
-#| msgid "Enable API access"
 msgid "Enable browser-based API access"
-msgstr "API erişimini etkinleştir"
+msgstr "Tarayıcı tabanlı API erişimini etkinleştir"
 
 #: classes/Pref_Prefs.php:111
 msgid ""
 "Allows accessing the API from browsers ('Enable API' must also be enabled)"
 msgstr ""
+"API'ye tarayıcılardan erişime izin verir ('API'yi etkinleştir' de açık "
+"olmalıdır)"
 
 #: classes/Pref_Prefs.php:112
 msgid "Enable categories"
 msgstr "Kategorileri etkinleştir"
 
 #: classes/Pref_Prefs.php:113
-#, fuzzy
 msgid "Maximum age of fresh articles"
-msgstr ""
-"Bir yazının taze kabul edilmesi için gereken maksimum zaman (saat olarak)"
+msgstr "Taze yazıların en fazla yaşı"
 
 #: classes/Pref_Prefs.php:113 classes/Pref_Prefs.php:114
-#, fuzzy
 msgid "hours"
-msgstr "Her 4 saatte bir"
+msgstr "saat"
 
 #: classes/Pref_Prefs.php:114
-#, fuzzy
 msgid "Maximum age of recently read articles"
-msgstr ""
-"Bir yazının taze kabul edilmesi için gereken maksimum zaman (saat olarak)"
+msgstr "Yakın zamanda okunan yazıların en fazla yaşı"
 
 #: classes/Pref_Prefs.php:115
-#, fuzzy
 msgid "Hide read feeds"
-msgstr "Okunmuş özet akışlarını gizle(me)"
+msgstr "Okunmuş özet akışlarını gizle"
 
 #: classes/Pref_Prefs.php:116
 msgid "Always show special feeds"
-msgstr ""
+msgstr "Özel özet akışlarını her zaman göster"
 
 #: classes/Pref_Prefs.php:116
-#, fuzzy
 msgid "While hiding read feeds"
-msgstr ""
-"Yazılarının tamamı okunmuş ise özet akışını gizlerken Özet kısımını açık tut"
+msgstr "Okunmuş özet akışları gizlenirken"
 
 #: classes/Pref_Prefs.php:117
 msgid "Long date format"
@@ -791,19 +743,16 @@ msgstr ""
 "function.date.php'>date()</a> fonksiyonuyla aynıdır."
 
 #: classes/Pref_Prefs.php:118
-#, fuzzy
 msgid "Automatically show next feed"
-msgstr "Yetişmede bir sonraki özet akışını göster"
+msgstr "Sonraki özet akışını otomatik göster"
 
 #: classes/Pref_Prefs.php:118
-#, fuzzy
 msgid "After marking one as read"
-msgstr "Okundu olarak işaretlemede onay iste"
+msgstr "Biri okundu olarak işaretlendikten sonra"
 
 #: classes/Pref_Prefs.php:119
-#, fuzzy
 msgid "Purge articles older than"
-msgstr "Okunmamış yazıları temizle"
+msgstr "Şundan eski yazıları temizle"
 
 #: classes/Pref_Prefs.php:119
 msgid "<strong>days</strong> (0 disables)"
@@ -818,9 +767,8 @@ msgid "Short date format"
 msgstr "Kısa tarih formatı"
 
 #: classes/Pref_Prefs.php:122
-#, fuzzy
 msgid "Show content preview in headlines"
-msgstr "Başlıklar listesinde yazı içeriğini göster"
+msgstr "Başlıklarda içerik ön izlemesi göster"
 
 #: classes/Pref_Prefs.php:123
 msgid "SSL client certificate"
@@ -828,9 +776,8 @@ msgstr "SSL istemci sertifikası"
 
 #: classes/Pref_Prefs.php:124 classes/Pref_Feeds.php:602
 #: js/CommonDialogs.js:502
-#, fuzzy
 msgid "Do not embed media"
-msgstr "Resimleri gösterme"
+msgstr "Ortamları gömme"
 
 #: classes/Pref_Prefs.php:125
 msgid "Time zone"
@@ -838,11 +785,11 @@ msgstr "Saat dilimi"
 
 #: classes/Pref_Prefs.php:126
 msgid "Group by feed"
-msgstr ""
+msgstr "Özet akışına göre grupla"
 
 #: classes/Pref_Prefs.php:126
 msgid "Group multiple-feed output by originating feed"
-msgstr ""
+msgstr "Birden çok özet akışından gelen çıktıyı kaynak özet akışına göre grupla"
 
 #: classes/Pref_Prefs.php:127
 msgid "Language"
@@ -854,51 +801,43 @@ msgstr "Tema"
 
 #: classes/Pref_Prefs.php:129
 msgid "Don't enforce DISTINCT headlines"
-msgstr ""
+msgstr "Başlıklarda DISTINCT zorunluluğu uygulama"
 
 #: classes/Pref_Prefs.php:129
-#, fuzzy
 msgid "May produce duplicate entries"
-msgstr "Aynı olan yazılara izin ver"
+msgstr "Yinelenen kayıtlar oluşabilir"
 
 #: classes/Pref_Prefs.php:130
-#, fuzzy
 msgid "Show article and feed IDs"
-msgstr "Yazıları göster"
+msgstr "Yazı ve özet akışı kimliklerini göster"
 
 #: classes/Pref_Prefs.php:130
-#, fuzzy
 msgid "In the headlines buffer"
-msgstr "Başlıkları özet akışı tarihine göre sırala"
+msgstr "Başlık arabelleğinde"
 
 #: classes/Pref_Prefs.php:131
-#, fuzzy
-#| msgid "Disable updates"
 msgid "Disable conditional counter updates"
-msgstr "Yenilemeleri kapatın"
+msgstr "Koşullu sayaç güncellemelerini devre dışı bırak"
 
 #: classes/Pref_Prefs.php:131
 msgid "May increase server load"
 msgstr "Sunucu yükünü arttırabilir"
 
 #: classes/Pref_Prefs.php:132
-#, fuzzy
 msgid "Grid view"
-msgstr "Tazeler"
+msgstr "Izgara görünümü"
 
 #: classes/Pref_Prefs.php:132
 msgid "On wider screens, if always expanded"
-msgstr ""
+msgstr "Geniş ekranlarda, her zaman genişletilmişse"
 
 #: classes/Pref_Prefs.php:133
-#, fuzzy
-#| msgid "Set score"
 msgid "Required score"
-msgstr "Skor ata"
+msgstr "Gereken puan"
 
 #: classes/Pref_Prefs.php:133
 msgid "Include articles with this or above score"
-msgstr ""
+msgstr "Bu puanda veya üzerindeki yazıları dahil et"
 
 #: classes/Pref_Prefs.php:230
 msgid "The configuration was saved."
@@ -946,6 +885,8 @@ msgid ""
 "Authentication module used for this session (<b>%s</b>) does not provide an "
 "ability to set passwords."
 msgstr ""
+"Bu oturum için kullanılan kimlik doğrulama modülü (<b>%s</b>) parola "
+"ayarlama olanağı sunmuyor."
 
 #: classes/Pref_Prefs.php:401
 msgid "Generate password"
@@ -965,7 +906,7 @@ msgstr "OTP'yi etkisizleştir"
 
 #: classes/Pref_Prefs.php:473
 msgid "OTP secret:"
-msgstr ""
+msgstr "OTP gizli anahtarı:"
 
 #: classes/Pref_Prefs.php:500
 msgid "Verification code:"
@@ -977,7 +918,7 @@ msgstr "OTP'yi etkinleştir"
 
 #: classes/Pref_Prefs.php:522
 msgid "Personal data"
-msgstr "Kişisel bilgi "
+msgstr "Kişisel veriler"
 
 #: classes/Pref_Prefs.php:525 js/PrefFeedTree.js:450 js/CommonDialogs.js:91
 msgid "Password"
@@ -1008,13 +949,12 @@ msgid "More themes..."
 msgstr "Daha fazla tema..."
 
 #: classes/Pref_Prefs.php:678
-#, fuzzy
 msgid "Preview"
-msgstr "Tazeler"
+msgstr "Ön izleme"
 
 #: classes/Pref_Prefs.php:704
 msgid "Register"
-msgstr "Kaydet"
+msgstr "Kayıt ol"
 
 #: classes/Pref_Prefs.php:708 classes/Pref_System.php:129
 msgid "Clear"
@@ -1083,6 +1023,9 @@ msgid ""
 "data usage and origin server load resulting in a ban of your instance: "
 "<b>%s</b>"
 msgstr ""
+"Aşağıdaki eklentiler özet akışı başına içerik kancaları kullanıyor. Bu, "
+"aşırı veri kullanımına ve kaynak sunucuda yüke yol açarak sunucunuzun "
+"engellenmesine neden olabilir: <b>%s</b>"
 
 #: classes/Pref_Prefs.php:894 js/CommonFilters.js:222
 msgid "More info"
@@ -1124,12 +1067,12 @@ msgstr "Yanlış şifre"
 #: classes/Pref_Prefs.php:1032
 #, php-format
 msgid "v%.2f, by %s"
-msgstr ""
+msgstr "v%.2f, %s tarafından"
 
 #: classes/Pref_Prefs.php:1046
 #, php-format
 msgid "v%s, by %s"
-msgstr ""
+msgstr "v%s, %s tarafından"
 
 #: classes/Pref_Prefs.php:1509 classes/Handler_Public.php:273
 #: include/login_form.php:162
@@ -1141,14 +1084,12 @@ msgid "Description"
 msgstr "Tanım"
 
 #: classes/Pref_Prefs.php:1563
-#, fuzzy
 msgid "Created"
-msgstr "Tanımla"
+msgstr "Oluşturulma"
 
 #: classes/Pref_Prefs.php:1564
-#, fuzzy
 msgid "Last used"
-msgstr "Son yenileme:"
+msgstr "Son kullanım"
 
 #: classes/Pref_Prefs.php:1609
 #, php-format
@@ -1164,10 +1105,8 @@ msgid "Session failed to validate (password changed)"
 msgstr "Oturum doğrulanamadı (şifre değiştirildi)"
 
 #: classes/Sessions.php:139
-#, fuzzy
-#| msgid "Session failed to validate (password changed)"
 msgid "Session failed to validate (access level changed)"
-msgstr "Oturum doğrulanamadı (şifre değiştirildi)"
+msgstr "Oturum doğrulanamadı (erişim düzeyi değişti)"
 
 #: classes/Sessions.php:144
 msgid "Session failed to validate (account is disabled)"
@@ -1217,7 +1156,7 @@ msgstr ""
 
 #: classes/Feeds.php:382
 msgid "No articles found to display."
-msgstr "Yazı bulunamadı."
+msgstr "Gösterilecek yazı bulunamadı."
 
 #: classes/Feeds.php:399
 #, php-format
@@ -1263,7 +1202,7 @@ msgstr "Arama sonuçları: %s"
 #: classes/Feeds.php:2289
 #, php-format
 msgid "The date keyword \"%s\" was not recognized."
-msgstr ""
+msgstr "\"%s\" tarih anahtar sözcüğü tanınmadı."
 
 #: classes/Pref_Labels.php:162
 #, php-format
@@ -1401,10 +1340,8 @@ msgid "Your access level is insufficient to run this script."
 msgstr "Bu kodu çalıştırmak için yeterli yetkiniz yok."
 
 #: classes/Handler_Public.php:681
-#, fuzzy
-#| msgid "Feeds with update errors"
 msgid "Proceed with update?"
-msgstr "Yenileme hatası veren özet akışları"
+msgstr "Güncellemeye devam edilsin mi?"
 
 #: classes/Handler_Public.php:686
 msgid "Database Updater"
@@ -1429,7 +1366,7 @@ msgstr ""
 #: classes/Pref_Feeds.php:66 classes/Pref_Feeds.php:226
 #: classes/Pref_Feeds.php:286 classes/Pref_Feeds.php:292
 #: classes/Pref_Feeds.php:329
-#, fuzzy, php-format
+#, php-format
 msgid "(%d feed)"
 msgid_plural "(%d feeds)"
 msgstr[0] "(%d özet akışı)"
@@ -1437,11 +1374,11 @@ msgstr[1] "(%d özet akışı)"
 
 #: classes/Pref_Feeds.php:98 classes/Pref_Feeds.php:277
 #: classes/Pref_Feeds.php:320
-#, fuzzy, php-format
+#, php-format
 msgid "(%d article / %s)"
 msgid_plural "(%d articles / %s)"
-msgstr[0] "%d yazı seçildi"
-msgstr[1] "%d yazı seçildi"
+msgstr[0] "(%d yazı / %s)"
+msgstr[1] "(%d yazı / %s)"
 
 #: classes/Pref_Feeds.php:542
 #, php-format
@@ -1467,10 +1404,8 @@ msgid "(%d days)"
 msgstr "(%d gün)"
 
 #: classes/Pref_Feeds.php:600 js/CommonDialogs.js:500
-#, fuzzy
-#| msgid "Include in e-mail digest"
 msgid "Include in email digest"
-msgstr "E-posta özetine ekle"
+msgstr "E-posta özetine dahil et"
 
 #: classes/Pref_Feeds.php:601 js/CommonDialogs.js:501
 msgid "Always display image attachments"
@@ -1478,7 +1413,7 @@ msgstr "Daima resimleri göster"
 
 #: classes/Pref_Feeds.php:603 js/CommonDialogs.js:503
 msgid "Cache media"
-msgstr ""
+msgstr "Ortamları önbelleğe al"
 
 #: classes/Pref_Feeds.php:604 js/CommonDialogs.js:504
 msgid "Mark updated articles as unread"
@@ -1487,7 +1422,7 @@ msgstr "Yenilenen yazıları okunmamış işaretle"
 #: classes/Pref_Feeds.php:619 js/PrefFeedTree.js:439 js/CommonDialogs.js:58
 #: js/CommonDialogs.js:540
 msgid "Place in category:"
-msgstr "Kategoriye yerleştir"
+msgstr "Kategoriye yerleştir:"
 
 #: classes/Pref_Feeds.php:626 js/Feeds.js:645 js/CommonDialogs.js:556
 msgid "Language:"
@@ -1579,9 +1514,8 @@ msgid "Clear all generated URLs"
 msgstr "Tüm üretilmiş adresleri temizle"
 
 #: classes/Pref_Feeds.php:1039
-#, fuzzy
 msgid "My feeds"
-msgstr "Daha fazla özet akışı"
+msgstr "Özet akışlarım"
 
 #: classes/Pref_Feeds.php:1044
 msgid "OPML"
@@ -1592,21 +1526,16 @@ msgid "Sharing"
 msgstr "Paylaşım"
 
 #: classes/Pref_Filters.php:24
-#, fuzzy
 msgid "Delete article"
-msgstr "Tüm yazıları seç"
+msgstr "Yazıyı sil"
 
 #: classes/Pref_Filters.php:26
-#, fuzzy
-#| msgid "Select starred"
 msgid "Set starred"
-msgstr "Favorileri seç"
+msgstr "Yıldızlı yap"
 
 #: classes/Pref_Filters.php:27
-#, fuzzy
-#| msgid "Assign label"
 msgid "Assign tags"
-msgstr "Arama başlığı tayin et"
+msgstr "Etiket ata"
 
 #: classes/Pref_Filters.php:28
 msgid "Publish article"
@@ -1614,7 +1543,7 @@ msgstr "Yazıyı yayınla"
 
 #: classes/Pref_Filters.php:29
 msgid "Modify score"
-msgstr ""
+msgstr "Puanı değiştir"
 
 #: classes/Pref_Filters.php:30 js/Headlines.js:1538
 msgid "Assign label"
@@ -1622,44 +1551,35 @@ msgstr "Arama başlığı tayin et"
 
 #: classes/Pref_Filters.php:31
 msgid "Stop / Do nothing"
-msgstr ""
+msgstr "Durdur / Hiçbir şey yapma"
 
 #: classes/Pref_Filters.php:32
-#, fuzzy
-#| msgid "Install plugin"
 msgid "Invoke plugin"
-msgstr "Eklenti kur"
+msgstr "Eklenti çağır"
 
 #: classes/Pref_Filters.php:33
-#, fuzzy
-#| msgid "no tags"
 msgid "Ignore tags"
-msgstr "Etiketi yok"
+msgstr "Etiketleri yok say"
 
 #: classes/Pref_Filters.php:39
-#, fuzzy
-#| msgid "Content:"
 msgid "Content"
-msgstr "İçerik:"
+msgstr "İçerik"
 
 #: classes/Pref_Filters.php:40
 msgid "Title or Content"
-msgstr ""
+msgstr "Başlık veya İçerik"
 
 #: classes/Pref_Filters.php:41
-#, fuzzy
-#| msgid "Linked"
 msgid "Link"
-msgstr "Olgu bağlantıları"
+msgstr "Bağlantı"
 
 #: classes/Pref_Filters.php:44
 msgid "Author"
 msgstr "Yazar"
 
 #: classes/Pref_Filters.php:45
-#, fuzzy
 msgid "Article Tags"
-msgstr "Yazı"
+msgstr "Yazı Etiketleri"
 
 #: classes/Pref_Filters.php:277 classes/Pref_Filters.php:287
 #: classes/Pref_Filters.php:462 classes/Pref_Filters.php:1005
@@ -1678,16 +1598,14 @@ msgid "%s on %s in %s %s"
 msgstr "%s de %s de %s %s"
 
 #: classes/Pref_Filters.php:503
-#, fuzzy, php-format
-#| msgid "Unknown option: %s"
+#, php-format
 msgid "Unknown action: %d"
-msgstr "Bilinmeyen opsiyon: %s"
+msgstr "Bilinmeyen eylem: %d"
 
 #: classes/Pref_Filters.php:741 js/PrefFilterTree.js:178
-#, fuzzy, java-printf-format, javascript-format, php-format
-#| msgid "Clone"
+#, java-printf-format, javascript-format, php-format
 msgid "Clone of %s"
-msgstr "Kopyala"
+msgstr "%s kopyası"
 
 #: classes/Pref_Filters.php:784 js/PrefHelpers.js:228
 msgid "Clone"
@@ -1698,9 +1616,8 @@ msgid "Combine"
 msgstr "Birleştir"
 
 #: classes/Pref_Filters.php:792
-#, fuzzy
 msgid "Toggle rule display"
-msgstr "Özet akışı listesini kapat"
+msgstr "Kural görünümünü aç/kapat"
 
 #: classes/Pref_Filters.php:840
 msgid "[No caption]"
@@ -1714,51 +1631,47 @@ msgstr[0] "%s (%d kural)"
 msgstr[1] "%s (%d kurallar)"
 
 #: classes/Pref_Filters.php:849
-#, fuzzy
 msgid "matches any rule"
-msgstr "Herhangi bir kurala eşle"
+msgstr "herhangi bir kuralla eşleşir"
 
 #: classes/Pref_Filters.php:852
-#, fuzzy
 msgid "inverse"
-msgstr "(ters çevir)"
+msgstr "ters"
 
 #: classes/Pref_Filters.php:884
-#, fuzzy, php-format
+#, php-format
 msgid "(+%d action)"
 msgid_plural "(+%d actions)"
-msgstr[0] "%s (+%d eylem)"
-msgstr[1] "%s (+%d eylem)"
+msgstr[0] "(+%d eylem)"
+msgstr[1] "(+%d eylem)"
 
 #: classes/Pref_System.php:23
 msgid "Test message from tt-rss"
-msgstr ""
+msgstr "tt-rss'ten deneme iletisi"
 
 #: classes/Pref_System.php:24
 msgid "This message confirms that tt-rss can send outgoing email."
-msgstr ""
+msgstr "Bu ileti, tt-rss'in giden e-posta gönderebildiğini doğrular."
 
 #: classes/Pref_System.php:34
 msgid "Task name"
-msgstr ""
+msgstr "Görev adı"
 
 #: classes/Pref_System.php:35
 msgid "Schedule"
-msgstr ""
+msgstr "Zamanla"
 
 #: classes/Pref_System.php:36
-#, fuzzy
-#| msgid "Last connected"
 msgid "Last executed"
-msgstr "Son bağlantı"
+msgstr "Son çalıştırma"
 
 #: classes/Pref_System.php:37
 msgid "Duration (seconds)"
-msgstr ""
+msgstr "Süre (saniye)"
 
 #: classes/Pref_System.php:38
 msgid "Return code"
-msgstr ""
+msgstr "Dönüş kodu"
 
 #: classes/Pref_System.php:110 js/PrefHelpers.js:621
 msgid "Refresh"
@@ -1814,14 +1727,12 @@ msgid "Event log"
 msgstr "Olay günlüğü"
 
 #: classes/Pref_System.php:203
-#, fuzzy
-#| msgid "Mail configuration"
 msgid "Email configuration"
 msgstr "E-posta yapılandırması"
 
 #: classes/Pref_System.php:214
 msgid "Email sent."
-msgstr ""
+msgstr "E-posta gönderildi."
 
 #: classes/Pref_System.php:234
 msgid "To:"
@@ -1833,7 +1744,7 @@ msgstr "Test e-postası gönder"
 
 #: classes/Pref_System.php:242
 msgid "Scheduled tasks"
-msgstr ""
+msgstr "Zamanlanmış görevler"
 
 #: classes/Pref_System.php:253
 msgid "PHP Information"
@@ -1842,7 +1753,7 @@ msgstr "PHP Bilgileri"
 #: classes/Mailer.php:53
 #, php-format
 msgid "Unknown error while sending email. Hooks tried: %d."
-msgstr ""
+msgstr "E-posta gönderilirken bilinmeyen hata. Denenen kancalar: %d."
 
 #: classes/Pref_Users.php:49 classes/Pref_Users.php:239
 msgid "Registered"
@@ -1857,9 +1768,8 @@ msgid "Subscribed feeds"
 msgstr "Abone olunan özet akışları"
 
 #: classes/Pref_Users.php:64
-#, fuzzy
 msgid "Stored articles"
-msgstr "Favori yazılar"
+msgstr "Saklanan yazılar"
 
 #: classes/Pref_Users.php:87 classes/UserHelper.php:258
 msgid "User not found"
@@ -1930,9 +1840,8 @@ msgid "Old password is incorrect."
 msgstr "Eski şifreniz yanlış."
 
 #: plugins/toggle_sidebar/init.php:23
-#, fuzzy
 msgid "Toggle sidebar"
-msgstr "Favorileri değişir"
+msgstr "Kenar çubuğunu aç/kapat"
 
 #: plugins/nsfw/init.php:46
 msgid "Not safe for work (click to toggle)"
@@ -1953,17 +1862,15 @@ msgstr "Konfigürasyon kaydedildi."
 #: plugins/af_psql_trgm/init.php:34
 #, php-format
 msgid "Data saved (%s, %d)"
-msgstr ""
+msgstr "Veriler kaydedildi (%s, %d)"
 
 #: plugins/af_psql_trgm/init.php:125
-#, fuzzy
 msgid "Show related articles"
-msgstr "Paylaşılmış yazılar"
+msgstr "İlgili yazıları göster"
 
 #: plugins/af_psql_trgm/init.php:138
-#, fuzzy
 msgid "Mark similar articles as read (af_psql_trgm)"
-msgstr "Tüm yazıları okundu işaretle?"
+msgstr "Benzer yazıları okundu olarak işaretle (af_psql_trgm)"
 
 #: plugins/af_psql_trgm/init.php:164
 msgid "Minimum similarity:"
@@ -1975,33 +1882,33 @@ msgid ""
 "number (0-1). Setting it too low might produce false positives, zero "
 "disables checking."
 msgstr ""
+"PostgreSQL trigram uzantısı dizge benzerliğini kayan noktalı bir sayı (0-1) "
+"olarak döndürür. Çok düşük ayarlanması yanlış eşleşmelere yol açabilir, "
+"sıfır denetimi devre dışı bırakır."
 
 #: plugins/af_psql_trgm/init.php:177
 msgid "Minimum title length:"
 msgstr "En düşük başlık uzunluğu:"
 
 #: plugins/af_psql_trgm/init.php:187
-#, fuzzy
 msgid "Enable for all feeds."
-msgstr "Özet akışı kategorilerini etkinleştir"
+msgstr "Tüm özet akışları için etkinleştir."
 
 #: plugins/af_psql_trgm/init.php:206
 msgid "Currently enabled for (click to edit):"
-msgstr ""
+msgstr "Şu anda etkin olduğu yerler (düzenlemek için tıklayın):"
 
 #: plugins/af_psql_trgm/init.php:226
 msgid "Similarity (af_psql_trgm)"
 msgstr "Benzerlik (af_psql_trgm)"
 
 #: plugins/af_psql_trgm/init.php:232
-#, fuzzy
 msgid "Mark similar articles as read"
-msgstr "Tüm yazıları okundu işaretle?"
+msgstr "Benzer yazıları okundu olarak işaretle"
 
 #: plugins/share/init.php:43
-#, fuzzy
 msgid "Article unshared"
-msgstr "Yazı"
+msgstr "Yazının paylaşımı kaldırıldı"
 
 #: plugins/share/init.php:58
 msgid "Unshare all articles"
@@ -2033,11 +1940,11 @@ msgstr "Yeni internet adresi oluştur"
 
 #: plugins/af_comics/init.php:62
 msgid "Feeds supported by af_comics"
-msgstr ""
+msgstr "af_comics tarafından desteklenen özet akışları"
 
 #: plugins/af_comics/init.php:64
 msgid "The following comics are currently supported:"
-msgstr ""
+msgstr "Şu anda desteklenen çizgi romanlar:"
 
 #: plugins/bookmarklets/init.php:94 js/PrefFeedTree.js:464
 #: js/CommonDialogs.js:110
@@ -2070,9 +1977,8 @@ msgid "Could not subscribe to <b>%s</b>.<br>Can't download the Feed URL."
 msgstr "<b>%s</b>' abone olunamadı. <br>Özet akışı indirilemiyor."
 
 #: plugins/bookmarklets/init.php:133
-#, fuzzy
 msgid "Multiple feed URLs found:"
-msgstr "Birçok özet akışı internet adresi bulundu."
+msgstr "Birden çok özet akışı adresi bulundu:"
 
 #: plugins/bookmarklets/init.php:141
 msgid "Subscribe to selected feed"
@@ -2108,7 +2014,7 @@ msgstr "Paylaş"
 
 #: plugins/bookmarklets/init.php:289
 msgid "Shared article will appear in the Published feed."
-msgstr "Paylaşılan yazı Yayınlananlar'da gözükecek"
+msgstr "Paylaşılan yazı, Yayımlanan özet akışında görünecek."
 
 #: plugins/bookmarklets/init.php:328 include/login_form.php:208
 msgid "Log in"
@@ -2121,7 +2027,7 @@ msgstr "%s e abone olunsun mu?"
 
 #: plugins/bookmarklets/init.php:355
 msgid "Bookmarklets"
-msgstr "Bookmarklets"
+msgstr "Yer imi uygulamacıkları"
 
 #: plugins/bookmarklets/init.php:357
 msgid ""
@@ -2187,7 +2093,7 @@ msgstr "Güncelleme arka plan programı çalışmıyor."
 
 #: js/App.js:559
 msgid "Update daemon is not updating feeds."
-msgstr ""
+msgstr "Güncelleme hizmeti özet akışlarını güncellemiyor."
 
 #: js/App.js:642
 #, java-printf-format
@@ -2205,7 +2111,7 @@ msgstr "Önemli hata"
 
 #: js/App.js:671
 msgid "Unhandled exception"
-msgstr ""
+msgstr "İşlenmemiş özel durum"
 
 #: js/App.js:1090
 msgid "Widescreen is not available in combined mode."
@@ -2315,7 +2221,6 @@ msgstr "Seçilen özet akışlarının aboneliklerinden ayrılınıyor..."
 
 #: js/PrefFeedTree.js:225 js/PrefFeedTree.js:294 js/PrefFeedTree.js:310
 #: js/PrefFeedTree.js:510 js/CommonDialogs.js:249 js/CommonDialogs.js:270
-#, fuzzy
 msgid "No feeds selected."
 msgstr "Hiçbir özet akışı seçilmedi."
 
@@ -2332,10 +2237,8 @@ msgid "No categories selected."
 msgstr "Hiçbir kategori seçilmedi."
 
 #: js/PrefFeedTree.js:321
-#, fuzzy
-#| msgid "Edit Multiple Feeds"
 msgid "Edit multiple feeds"
-msgstr "Birden fazla özet akışını düzenle"
+msgstr "Birden çok özet akışını düzenle"
 
 #: js/PrefFeedTree.js:345
 msgid "Save changes to selected feeds?"
@@ -2354,10 +2257,8 @@ msgid "Subscribing to feeds..."
 msgstr "Özet akışlarına abone olunuyor..."
 
 #: js/PrefFeedTree.js:430
-#, fuzzy
 msgid "One valid feed per line (no detection is done)"
-msgstr ""
-"Satır başına bir RSS özet akışı ekle (özet akışı belirlemesi yapılmıyor)"
+msgstr "Her satıra geçerli bir özet akışı (algılama yapılmaz)"
 
 #: js/PrefFeedTree.js:483
 msgid "Feeds without recent updates"
@@ -2404,22 +2305,16 @@ msgid "Removing selected filters..."
 msgstr "Seçilen filtreler kaldırılıyor..."
 
 #: js/PrefFilterTree.js:177
-#, fuzzy
-#| msgid "Name for cloned profile:"
 msgid "Name for new filter:"
-msgstr "Kopyalanan profil için ad:"
+msgstr "Yeni süzgecin adı:"
 
 #: js/PrefFilterTree.js:185
-#, fuzzy
-#| msgid "Combine selected filters?"
 msgid "Clone selected filters?"
-msgstr "Seçilen filtreler birleştirilsin mi?"
+msgstr "Seçilen süzgeçler çoğaltılsın mı?"
 
 #: js/PrefFilterTree.js:189
-#, fuzzy
-#| msgid "Removing selected filters..."
 msgid "Cloning selected filters..."
-msgstr "Seçilen filtreler kaldırılıyor..."
+msgstr "Seçilen süzgeçler çoğaltılıyor..."
 
 #: js/PrefLabelTree.js:69
 msgid "Edit label"
@@ -2456,7 +2351,6 @@ msgstr "Seçilen yazılar için yeni skor girin:"
 #: js/Article.js:56 js/Article.js:138 js/Headlines.js:971 js/Headlines.js:997
 #: js/Headlines.js:1139 js/Headlines.js:1156 js/Headlines.js:1173
 #: js/Headlines.js:1308 js/Headlines.js:1009
-#, fuzzy
 msgid "No articles selected."
 msgstr "Hiçbir yazı seçilmedi."
 
@@ -2479,9 +2373,8 @@ msgstr[0] "yorum"
 msgstr[1] "yorumlar"
 
 #: js/Article.js:351
-#, fuzzy
 msgid "Article tags"
-msgstr "Yazı"
+msgstr "Yazı etiketleri"
 
 #: js/Article.js:358
 msgid "Tags for this article (separated by commas):"
@@ -2500,42 +2393,40 @@ msgid "Select..."
 msgstr "Seç..."
 
 #: js/Headlines.js:850 js/Headlines.js:902 js/Headlines.js:917
-#, fuzzy
 msgid "Click to open next unread feed."
-msgstr "Özet akışını düzenlemek için tıklayın"
+msgstr "Sonraki okunmamış özet akışını açmak için tıklayın."
 
 #: js/Headlines.js:914
-#, fuzzy
 msgid "New articles found, reload feed to continue."
-msgstr "Yazı bulunamadı."
+msgstr "Yeni yazılar bulundu, devam etmek için özet akışını yeniden yükleyin."
 
 #: js/Headlines.js:1110
-#, fuzzy, java-printf-format, javascript-format
+#, java-printf-format, javascript-format
 msgid "%d article selected"
 msgid_plural "%d articles selected"
 msgstr[0] "%d yazı seçildi"
 msgstr[1] "%d yazı seçildi"
 
 #: js/Headlines.js:1181
-#, fuzzy, java-printf-format, javascript-format
+#, java-printf-format, javascript-format
 msgid "Delete %d selected article in %s?"
 msgid_plural "Delete %d selected articles in %s?"
-msgstr[0] "%s'de seçilen %d yazı silinsin mi? "
-msgstr[1] "%s'de seçilen %d yazı silinsin mi? "
+msgstr[0] "%d seçili yazı %s içinden silinsin mi?"
+msgstr[1] "%d seçili yazı %s içinden silinsin mi?"
 
 #: js/Headlines.js:1183
-#, fuzzy, java-printf-format, javascript-format
+#, java-printf-format, javascript-format
 msgid "Delete %d selected article?"
 msgid_plural "Delete %d selected articles?"
 msgstr[0] "Seçilen %d yazı silinsin mi?"
 msgstr[1] "Seçilen %d yazı silinsin mi?"
 
 #: js/Headlines.js:1314
-#, fuzzy, java-printf-format, javascript-format
+#, java-printf-format, javascript-format
 msgid "Mark %d selected article in %s as read?"
 msgid_plural "Mark %d selected articles in %s as read?"
-msgstr[0] "%s'de %d yazı okunmuş olarak işaretlensin mi?"
-msgstr[1] "%s'de %d yazı okunmuş olarak işaretlensin mi?"
+msgstr[0] "%d seçili yazı %s içinde okundu olarak işaretlensin mi?"
+msgstr[1] "%d seçili yazı %s içinde okundu olarak işaretlensin mi?"
 
 #: js/Headlines.js:1330
 msgid "No article is selected."
@@ -2543,14 +2434,14 @@ msgstr "Hiçbir yazı seçilmedi."
 
 #: js/Headlines.js:1365
 msgid "No articles found to mark"
-msgstr "Hiçbir yazı bulunamadı. "
+msgstr "İşaretlenecek yazı bulunamadı"
 
 #: js/Headlines.js:1367
-#, fuzzy, java-printf-format, javascript-format
+#, java-printf-format, javascript-format
 msgid "Mark %d article as read?"
 msgid_plural "Mark %d articles as read?"
-msgstr[0] "%d yazı okudu olarak işaretlensin mi?"
-msgstr[1] "%d yazı okudu olarak işaretlensin mi?"
+msgstr[0] "%d yazı okundu olarak işaretlensin mi?"
+msgstr[1] "%d yazı okundu olarak işaretlensin mi?"
 
 #: js/Headlines.js:1426 js/Headlines.js:690
 msgid "Open original article"
@@ -2566,24 +2457,20 @@ msgid "Open site"
 msgstr "Siteyi aç"
 
 #: js/Headlines.js:1601 js/FeedTree.js:84
-#, fuzzy
 msgid "Debug feed"
-msgstr "Özet akışı yenilemesinde hata ayıkla"
+msgstr "Özet akışında hata ayıkla"
 
 #: js/Headlines.js:1622
-#, fuzzy
 msgid "Select articles in group"
-msgstr "İmleç altındaki yazıyı seç"
+msgstr "Gruptaki yazıları seç"
 
 #: js/Headlines.js:1632
-#, fuzzy
 msgid "Mark group as read"
-msgstr "Okundu olarak işaretle"
+msgstr "Grubu okundu olarak işaretle"
 
 #: js/Headlines.js:1644
-#, fuzzy
 msgid "Mark feed as read"
-msgstr "Tüm özet akışlarını okundu işaretle"
+msgstr "Özet akışını okundu olarak işaretle"
 
 #: js/CommonFilters.js:12
 msgid "Edit filter"
@@ -2596,27 +2483,24 @@ msgstr "Yeni filtre oluştur"
 #: js/CommonFilters.js:40
 #, java-printf-format, javascript-format
 msgid "Looking for articles (%d processed, %f found)..."
-msgstr ""
+msgstr "Yazılar aranıyor (%d işlendi, %f bulundu)..."
 
 #: js/CommonFilters.js:66
-#, fuzzy
 msgid "Articles matching this filter:"
-msgstr "Bu filtreye uyan yazılar:"
+msgstr "Bu süzgece uyan yazılar:"
 
 #: js/CommonFilters.js:68
-#, fuzzy, java-printf-format, javascript-format
+#, java-printf-format, javascript-format
 msgid "Found at least %d articles matching this filter:"
-msgstr "Bu filtreye uyan yazılar:"
+msgstr "Bu süzgece uyan en az %d yazı bulundu:"
 
 #: js/CommonFilters.js:75
 msgid "Error while trying to get filter test results."
 msgstr "Filtre testi sonuçlarını almaya çalışırken hata oluştu."
 
 #: js/CommonFilters.js:85
-#, fuzzy
-#| msgid "Rescoring articles..."
 msgid "Looking for articles..."
-msgstr "Yazılar tekrar skorlanıyor..."
+msgstr "Yazılar aranıyor..."
 
 #: js/CommonFilters.js:164
 msgid "Edit rule"
@@ -2631,9 +2515,8 @@ msgid "Inverse regular expression matching"
 msgstr "Düzenli ifade eşlemesini ters duruma getir"
 
 #: js/CommonFilters.js:210
-#, fuzzy
 msgid "on"
-msgstr "Hiçbiri"
+msgstr "açık"
 
 #: js/CommonFilters.js:238
 msgid "Edit action"
@@ -2819,17 +2702,16 @@ msgstr "Eklenti zaten kurulu."
 #: js/PrefHelpers.js:526 js/PrefHelpers.js:677 js/PrefHelpers.js:741
 #, java-printf-format, javascript-format
 msgid "Exited with RC: %d"
-msgstr ""
+msgstr "Çıkış kodu: %d"
 
 #: js/PrefHelpers.js:575
 msgid "Already installed"
 msgstr "Zaten kuruldu"
 
 #: js/PrefHelpers.js:586
-#, fuzzy, java-printf-format, javascript-format
-#| msgid "Last updated: %s"
+#, java-printf-format, javascript-format
 msgid "Updated: %s"
-msgstr "Son yenileme: %s"
+msgstr "Güncellendi: %s"
 
 #: js/PrefHelpers.js:603
 msgid "Looking for plugins..."
@@ -2871,7 +2753,7 @@ msgstr "Güncellemeye hazır"
 
 #: js/PrefHelpers.js:787
 msgid "Please choose an OPML file first."
-msgstr "Lütfen önce bir OPML dosyası seçin"
+msgstr "Lütfen önce bir OPML dosyası seçin."
 
 #: js/PrefHelpers.js:790
 msgid "Importing, please wait..."
@@ -2890,9 +2772,8 @@ msgstr ""
 "Tercihler ekranını yenilemeniz gerekir."
 
 #: js/FeedTree.js:98
-#, fuzzy
 msgid "(Un)collapse"
-msgstr "Kenar çubuğunu aç/kapa"
+msgstr "Daralt/Genişlet"
 
 #: js/Feeds.js:285
 msgid "Your password is at default value"
@@ -2915,33 +2796,28 @@ msgid "Marking all feeds as read..."
 msgstr "Tüm yazılar okundu olarak işaretleniyor..."
 
 #: js/Feeds.js:470
-#, fuzzy
 msgid "Mark %w in %s older than 1 day as read?"
-msgstr "%s'deki 1 günden eski yazılar okundu işaretlensin mi?"
+msgstr "%s içinde 1 günden eski %w okundu olarak işaretlensin mi?"
 
 #: js/Feeds.js:473
-#, fuzzy
 msgid "Mark %w in %s older than 1 week as read?"
-msgstr "%s'deki 1 haftadan eski yazılar okundu işaretlensin mi?"
+msgstr "%s içinde 1 haftadan eski %w okundu olarak işaretlensin mi?"
 
 #: js/Feeds.js:476
-#, fuzzy
 msgid "Mark %w in %s older than 2 weeks as read?"
-msgstr "%s'deki 2 haftadan eski yazılar okundu işaretlensin mi?"
+msgstr "%s içinde 2 haftadan eski %w okundu olarak işaretlensin mi?"
 
 #: js/Feeds.js:479
-#, fuzzy
 msgid "Mark %w in %s as read?"
-msgstr "%s'deki tüm yazılar okundu işaretlensin mi?"
+msgstr "%s içindeki %w okundu olarak işaretlensin mi?"
 
 #: js/Feeds.js:482
 msgid "search results"
 msgstr "arama sonuçları"
 
 #: js/Feeds.js:482
-#, fuzzy
 msgid "all articles"
-msgstr "Tüm yazılar"
+msgstr "tüm yazılar"
 
 #: js/Feeds.js:523
 #, java-printf-format, javascript-format
@@ -2953,15 +2829,16 @@ msgid "Search syntax"
 msgstr "Arama söz dizimi"
 
 #: js/Feeds.js:718
-#, fuzzy
 msgid "Search feeds"
-msgstr "Ara..."
+msgstr "Özet akışlarında ara"
 
 #: js/CommonDialogs.js:42
 msgid ""
 "Provided URL is a HTML page referencing multiple feeds, please select "
 "required feed from the dropdown menu below."
 msgstr ""
+"Verilen adres, birden çok özet akışına başvuran bir HTML sayfası. Lütfen "
+"aşağıdaki açılır menüden istediğiniz özet akışını seçin."
 
 #: js/CommonDialogs.js:137
 msgid ""
@@ -2993,21 +2870,16 @@ msgid "Expand to select feed"
 msgstr "Özet akışını genişletmek için tıklayın"
 
 #: js/CommonDialogs.js:189
-#, fuzzy
-#| msgid "Couldn't download the specified URL: %s"
 msgid "Couldn't download the specified URL."
-msgstr "Belirtilen internet adresinden indirilemedi: %s"
+msgstr "Belirtilen adres indirilemedi."
 
 #: js/CommonDialogs.js:192
-#, fuzzy
 msgid "Invalid content."
-msgstr "Yazı notunu düzenle"
+msgstr "Geçersiz içerik."
 
 #: js/CommonDialogs.js:195
-#, fuzzy
-#| msgid "Error while parsing document."
 msgid "Error while creating feed database entry."
-msgstr "Belge çözümlenirken hata oluştu."
+msgstr "Özet akışı veritabanı kaydı oluşturulurken hata oluştu."
 
 #: js/CommonDialogs.js:198
 msgid "You are not allowed to perform this operation."
@@ -3018,16 +2890,12 @@ msgid "Feeds with update errors"
 msgstr "Yenileme hatası veren özet akışları"
 
 #: js/CommonDialogs.js:256
-#, fuzzy
-#| msgid "Remove selected feeds?"
 msgid "Debug selected feeds?"
-msgstr "Seçilen özet akışları kaldırılsın mı?"
+msgstr "Seçilen özet akışlarında hata ayıklansın mı?"
 
 #: js/CommonDialogs.js:257
-#, fuzzy
-#| msgid "Removing selected feeds..."
 msgid "Opening debugger for selected feeds..."
-msgstr "Seçilen özet akışları kaldırılıyor..."
+msgstr "Seçilen özet akışları için hata ayıklayıcı açılıyor..."
 
 #: js/CommonDialogs.js:326
 msgid "Please enter label caption:"
@@ -3066,9 +2934,8 @@ msgid "Upload new icon..."
 msgstr "Yeni simge yükle..."
 
 #: js/CommonDialogs.js:645 js/Headlines.js:663
-#, fuzzy
 msgid "Show as feed"
-msgstr "Bu özet akışı"
+msgstr "Özet akışı olarak göster"
 
 #: js/CommonDialogs.js:647
 msgid "Generate new syndication address for this feed?"
@@ -3079,9 +2946,8 @@ msgid "Trying to change address..."
 msgstr "Adres değiştirilmeye çalışılınıyor..."
 
 #: js/CommonDialogs.js:667
-#, fuzzy
 msgid "Could not change feed URL."
-msgstr "Kullanıcı <b>%s</b> tanımlanamadı"
+msgstr "Özet akışı adresi değiştirilemedi."
 
 #: js/CommonDialogs.js:674
 #, java-printf-format, javascript-format
@@ -3093,15 +2959,12 @@ msgid "Saving article note..."
 msgstr "Not kaydediliyor..."
 
 #: plugins/shorten_expanded/init.js:35
-#, fuzzy
-#| msgid "Email article"
 msgid "Expand article"
-msgstr "Yazıyı e-posta ile yolla"
+msgstr "Yazıyı genişlet"
 
 #: plugins/af_psql_trgm/init.js:6
-#, fuzzy
 msgid "Related articles"
-msgstr "Paylaşılmış yazılar"
+msgstr "İlgili yazılar"
 
 #: plugins/share/share.js:7
 msgid "Share article by URL"
@@ -3131,7 +2994,7 @@ msgstr ""
 
 #: js/App.js:679
 msgid "Stack trace"
-msgstr ""
+msgstr "Yığın izi"
 
 #: js/App.js:686 js/CommonDialogs.js:121
 msgid "Additional information"
@@ -3139,7 +3002,7 @@ msgstr "Ek bilgiler"
 
 #: js/PrefUsers.js:76
 msgid "Access level: "
-msgstr "Erişim seviyesi:"
+msgstr "Erişim düzeyi: "
 
 #: js/PrefUsers.js:92
 msgid "OTP enabled"
@@ -3167,7 +3030,7 @@ msgstr "Altyazı"
 
 #: js/Article.js:117
 msgid "Copied to clipboard."
-msgstr ""
+msgstr "Panoya kopyalandı."
 
 #: js/Article.js:119
 msgid "Article URL:"
@@ -3182,13 +3045,12 @@ msgid "Edit tags for this article"
 msgstr "Bu yazı için etiketler tanımla"
 
 #: js/Headlines.js:495
-#, fuzzy
 msgid "mark feed as read"
-msgstr "Okundu olarak işaretle"
+msgstr "özet akışını okundu olarak işaretle"
 
 #: js/Headlines.js:548
 msgid "Span all columns"
-msgstr ""
+msgstr "Tüm sütunlara yay"
 
 #: js/Headlines.js:687
 msgid "Invert"
@@ -3207,12 +3069,12 @@ msgid ""
 "Could not update headlines (invalid object received - see error console for "
 "details)"
 msgstr ""
+"Başlıklar güncellenemedi (geçersiz nesne alındı, ayrıntılar için hata "
+"konsoluna bakın)"
 
 #: js/Headlines.js:1434
-#, fuzzy
-#| msgid "Display article URL"
 msgid "Copy article URL"
-msgstr "Yazı adresini göster "
+msgstr "Yazı adresini kopyala"
 
 #: js/CommonFilters.js:64
 msgid "No recent articles matching this filter have been found."
@@ -3282,17 +3144,17 @@ msgid "Open Preferences"
 msgstr "Tercihleri Aç"
 
 #: js/Feeds.js:638
-#, fuzzy, javascript-format
+#, javascript-format
 msgid "Search %s..."
-msgstr "Ara..."
+msgstr "%s içinde ara..."
 
 #: js/Feeds.js:647
 msgid "Used for word stemming"
-msgstr ""
+msgstr "Sözcük köklerini bulmak için kullanılır"
 
 #: js/Feeds.js:707
 msgid "Show feeds matching..."
-msgstr ""
+msgstr "Eşleşen özet akışlarını göster..."
 
 #: js/CommonDialogs.js:15
 msgid ""
@@ -3316,14 +3178,10 @@ msgid "This feed requires authentication."
 msgstr "Bu özet akışı doğrulama gerektiriyor."
 
 #: js/CommonDialogs.js:313
-#, fuzzy
-#| msgid "Edit selected feeds"
 msgid "Debug selected feeds"
-msgstr "Seçili özet akışlarını düzenle"
+msgstr "Seçilen özet akışlarında hata ayıkla"
 
 #: js/CommonDialogs.js:520
-#, fuzzy
-#| msgid "Feed Title"
 msgid "Feed title"
 msgstr "Özet akışı başlığı"
 
