@@ -133,7 +133,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dojo/_b
 			this.tree.model.store.save();
 		},
 		getRowClass: function (item /*, opened */) {
-			let rc = (!item.error || item.error === '') ? "dijitTreeRow" :
+			let rc = (!item.error || item.error === '' || (Array.isArray(item.error) && item.error.length === 1 && item.error[0] === '')) ? "dijitTreeRow" :
 				"dijitTreeRow Error";
 
 			if (item.updates_disabled > 0) rc += " UpdatesDisabled";
