@@ -1,14 +1,24 @@
 <?php
 class Auth_Remote extends Auth_Base {
 	/**
-	 * The default list of $_SERVER keys trusted to potentially provide a username.
+	 * The default ordered, comma-delimited list of $_SERVER keys trusted to potentially provide
+	 * a username.  The first non-empty string value found is used (lowercased).
+	 *
+	 * Default keys:
+	 * 1. REMOTE_USER: Authenticated username set directly by the web server.
+	 * 2. REDIRECT_REMOTE_USER: Authenticated username preserved across internal redirects/rewrites.
+	 * 3. HTTP_REMOTE_USER: The 'Remote-User' request header.
+	 * 4. PHP_AUTH_USER: Username parsed by PHP from HTTP Basic auth headers (not a proxy identity).
 	 *
 	 * IMPORTANT: To maintain backwards-compatibility the 'Remote-User' request header ('HTTP_REMOTE_USER')
 	 * is included in this list. If you don't want it checked you should either set environment variable
 	 * 'TTRSS_AUTH_REMOTE_TRUSTED_SOURCES' to your desired list of trusted sources or remove the request header
 	 * before it reaches tt-rss.
+	 *
+	 * WARNING: HTTP_REMOTE_USER and PHP_AUTH_USER can be client-controlled if not stripped,
+	 * overwritten, or restricted at the reverse proxy/web server.
 	 */
-	private const DEFAULT_TRUSTED_SOURCES = 'REMOTE_USER,REDIRECT_REMOTE_USER,PHP_AUTH_USER,HTTP_REMOTE_USER';
+	private const DEFAULT_TRUSTED_SOURCES = 'REMOTE_USER,REDIRECT_REMOTE_USER,HTTP_REMOTE_USER,PHP_AUTH_USER';
 
 	/**
 	 * An ordered, comma-delimited list of $_SERVER keys trusted to potentially provide a username.
