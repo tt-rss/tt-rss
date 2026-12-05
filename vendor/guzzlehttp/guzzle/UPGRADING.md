@@ -116,6 +116,13 @@ $client->request('GET', 'https://example.com');
 The convenience methods such as `$client->get()`, `$client->post()`, and their
 async variants continue to use uppercase standard methods.
 
+#### Request Method Validation
+
+The built-in cURL and stream handlers reject a request whose method is not an
+HTTP token, whichever PSR-7 implementation created the request. Guzzle 7
+handlers reject only a method that contains a carriage return, line feed, or NUL
+byte.
+
 #### Auth Request Option Changes
 
 Digest authentication is no longer implemented with cURL `CURLOPT_HTTPAUTH` and
@@ -378,10 +385,12 @@ and is used when an explicitly closed `CurlMultiHandler` rejects transfers that
 are still pending, including delayed transfers. Existing Guzzle 7.x code should
 not normally see this exception just by upgrading. Guzzle 7.x did not have this
 exception or a public cURL handler `close()` method, and destructor cleanup did
-not reject pending promises. If you add deterministic cleanup with
-`CurlMultiHandler::close()`, wait for or cancel outstanding transfers first, or
-handle `HandlerClosedException` or `TransferException` for pending promises you
-may still observe.
+not reject pending promises. Waiting on such a promise afterwards rejects it
+with `RequestException` in Guzzle 7.x and with `HandlerClosedException` in
+Guzzle 8. If you add deterministic cleanup with `CurlMultiHandler::close()`,
+wait for or cancel outstanding transfers first, or handle
+`HandlerClosedException` or `TransferException` for pending promises you may
+still observe.
 
 When updating catch blocks for Guzzle 8.0, catch the more specific no-response
 and response-aware failures before `RequestException`:
@@ -982,12 +991,11 @@ environment variables are resolved only under the CLI SAPI. Guzzle 7's stream
 handler never consulted the environment; it honored only the explicit `proxy`
 option.
 
-Because the stream handler cannot tunnel or speak TLS to a proxy, an
+Because the stream handler cannot execute an `https://` or SOCKS proxy URL, an
 `https_proxy` or `all_proxy` set to an `https://` or SOCKS URL now throws
 `InvalidArgumentException`, exactly as the same value passed through the `proxy`
-option already does, instead of connecting directly. An environment `http://`
-proxy used for an "https" request still fails at connect time, because the
-handler cannot open a CONNECT tunnel.
+option already does, instead of connecting directly. An "https" request sent
+through an environment `http://` proxy is tunneled with CONNECT.
 
 To ignore the proxy environment variables for a request or client, set the
 `proxy` option to `''`: an explicit option decision is final, so this forces a
@@ -1006,6 +1014,10 @@ credentials, progress/debug callbacks, sink handling, cookies, protocols,
 connection coalescing, or cURL share handles. Use first-class Guzzle request
 options for those settings. Allowed raw cURL header-list options, such as
 `CURLOPT_PROXYHEADER`, now accept only strings or stringable objects as entries.
+
+From Guzzle 8.6, raw `CURLOPT_SSL_OPTIONS` is accepted on libcurl 7.83.1 or
+newer and rejected with a `RequestException` on older libcurl. Guzzle 7 passes
+it through on every libcurl version.
 
 The cURL handlers also reject stream-only `stream_context` options, but accept
 `read_timeout` without effect. The stream handler rejects cURL-only options it
@@ -1205,10 +1217,12 @@ Cookies parsed from normal `Set-Cookie` headers continue to be normalized by
 
 #### SetCookie Max-Age Precedence
 
-`SetCookie` now follows RFC cookie precedence when both `Max-Age` and `Expires`
-are present. A valid `Max-Age` value controls the effective expiration time,
-including `Max-Age=0` expiring the cookie immediately, even when `Expires` is a
-future date.
+`SetCookie::fromString()` now follows RFC cookie precedence when a `Set-Cookie`
+header carries both `Max-Age` and `Expires`. A valid `Max-Age` value controls
+the effective expiration time, including `Max-Age=0` expiring the cookie
+immediately, even when `Expires` is a future date. Cookies built from an array
+keep a supplied `Expires`, as in Guzzle 7, so persisted cookies do not restart
+their lifetime when a jar is loaded.
 
 #### Cookie Max-Age Parsing
 
