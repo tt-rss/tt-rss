@@ -975,7 +975,7 @@ class Feeds extends Handler_Protected {
 	 * 8 - Permission denied (ACCESS_LEVEL_READONLY).
 	 * 9 - Invalid argument value provided (e.g. update_interval 9000).  URL has a dedicated code (2).
 	 */
-	static function _subscribe(string $url, int $cat_id = 0, string $auth_login = '', string $auth_pass = '', int $update_interval = 0): array {
+	static function _subscribe(string $url, int $cat_id = 0, string $auth_login = '', string $auth_pass = '', int $update_interval = 0, bool $is_html_retry = false): array {
 		// TODO: also validate $cat_id
 		if (!in_array($update_interval, array_keys(Feeds::_get_update_intervals())))
 			return ['code' => 9, 'parameters' => ['update_interval']];
@@ -1022,6 +1022,14 @@ class Feeds extends Handler_Protected {
 		}
 
 		if (str_contains(UrlHelper::$fetch_last_content_type, "html") && self::_is_html($contents)) {
+			// Fail if the feed URL previously discovered in HTML content is itself HTML
+			if ($is_html_retry) {
+				Logger::log(E_USER_NOTICE, "An attempt to subscribe to '{$url}' failed due to content being HTML (User: '{$user->login}'; ID: {$user->id}).",
+					truncate_string($contents, 500, '…'));
+
+				return ['code' => 3, 'message' => $user->access_level >= UserHelper::ACCESS_LEVEL_ADMIN ? truncate_string(clean($contents), 250, '…') : ''];
+			}
+
 			$feedUrls = self::_get_feeds_from_html($url, $contents);
 
 			if (count($feedUrls) == 0) {
@@ -1032,8 +1040,9 @@ class Feeds extends Handler_Protected {
 			} else if (count($feedUrls) > 1) {
 				return ["code" => 4, "feeds" => $feedUrls];
 			}
-			//use feed url as new URL
-			$url = key($feedUrls);
+
+			// use the detected feed URL to retry subscribing
+			return self::_subscribe(key($feedUrls), $cat_id, $auth_login, $auth_pass, $update_interval, is_html_retry: true);
 		}
 
 		// Don't allow subscribing if the content is invalid
@@ -1905,21 +1914,30 @@ class Feeds extends Handler_Protected {
 
 		$feedUrls = [];
 
-		$doc = new DOMDocument();
-		if (@$doc->loadHTML($content)) {
-			$xpath = new DOMXPath($doc);
-			$entries = $xpath->query('/html/*[self::head or self::body]/link[@rel="alternate" and '.
-				'(contains(@type,"rss") or contains(@type,"atom"))]|/html/*[self::head or self::body]/link[@rel="feed"]');
+		if (class_exists(\Dom\HTMLDocument::class)) {
+			$doc = \Dom\HTMLDocument::createFromString($content, LIBXML_NOERROR);
+			$xpath = new \Dom\XPath($doc);
+		} else {
+			$doc = new DOMDocument();
 
-			/** @var DOMElement|null $entry */
-			foreach ($entries as $entry) {
-				if ($entry->hasAttribute('href')) {
-					$title = $entry->getAttribute('title') ?: $entry->getAttribute('type');
-					$feedUrl = UrlHelper::rewrite_relative($baseUrl, $entry->getAttribute('href'));
-					$feedUrls[$feedUrl] = $title;
-				}
+			if (!@$doc->loadHTML($content))
+				return [];
+
+			$xpath = new DOMXPath($doc);
+		}
+
+		$entries = $xpath->query('/*[local-name()="html"]/*[local-name()="head" or local-name()="body"]' .
+			'/*[local-name()="link" and ((@rel="alternate" and (contains(@type,"rss") or contains(@type,"atom") or contains(@type,"xml"))) or @rel="feed")]');
+
+		/** @var DOMElement|\Dom\HTMLElement|null $entry */
+		foreach ($entries as $entry) {
+			if ($entry->getAttribute('href') !== '') {
+				$title = $entry->getAttribute('title') ?: $entry->getAttribute('type');
+				$feedUrl = UrlHelper::rewrite_relative($baseUrl, $entry->getAttribute('href'));
+				$feedUrls[$feedUrl] = $title;
 			}
 		}
+
 		return $feedUrls;
 	}
 
