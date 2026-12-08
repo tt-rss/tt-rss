@@ -353,13 +353,19 @@ const	CommonDialogs = {
 					if (App.isPrefs()) {
 						dijit.byId("feedTree").reload();
 					} else {
-						if (feed_id === Feeds.getActive())
+						const was_active = feed_id === Feeds.getActive();
+
+						if (was_active)
 							setTimeout(() => {
 									Feeds.openDefaultFeed();
 								},
 								100);
 
-						if (feed_id < 0) Feeds.reload();
+						// opening the default feed loads its headlines, which ends the notice; otherwise end it here
+						if (!was_active) Notify.close();
+
+						// reload the feed list so the removed feed is gone right away
+						if (!was_active || feed_id < 0) Feeds.reload();
 					}
 				});
 			}
