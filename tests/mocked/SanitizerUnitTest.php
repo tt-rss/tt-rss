@@ -127,6 +127,38 @@ final class SanitizerUnitTest extends TestCase {
 		$this->assertStringContainsString('loading="lazy"', $result);
 	}
 
+	public function test_sanitize_removes_auto_from_image_sizes(): void {
+		$input = '<img src="https://example.com/a.jpg" srcset="https://example.com/a.jpg 500w, https://example.com/a-300x300.jpg 300w" sizes="auto, (max-width: 500px) 100vw, 500px">';
+		$result = Sanitizer::sanitize($input);
+
+		$this->assertNotFalse($result);
+		$this->assertStringContainsString('sizes="(max-width: 500px) 100vw, 500px"', $result);
+	}
+
+	public function test_sanitize_removes_image_sizes_when_only_auto(): void {
+		$input = '<img src="https://example.com/a.jpg" srcset="https://example.com/a.jpg 500w" sizes=" AUTO ">';
+		$result = Sanitizer::sanitize($input);
+
+		$this->assertNotFalse($result);
+		$this->assertStringNotContainsString('sizes=', $result);
+	}
+
+	public function test_sanitize_keeps_image_sizes_without_auto(): void {
+		$input = '<img src="https://example.com/a.jpg" srcset="https://example.com/a.jpg 500w" sizes="(max-width: 500px) 100vw, 500px">';
+		$result = Sanitizer::sanitize($input);
+
+		$this->assertNotFalse($result);
+		$this->assertStringContainsString('sizes="(max-width: 500px) 100vw, 500px"', $result);
+	}
+
+	public function test_sanitize_removes_auto_from_source_sizes(): void {
+		$input = '<picture><source srcset="https://example.com/a.webp 500w" sizes="auto, 500px"><img src="https://example.com/a.jpg"></picture>';
+		$result = Sanitizer::sanitize($input);
+
+		$this->assertNotFalse($result);
+		$this->assertStringContainsString('sizes="500px"', $result);
+	}
+
 	public function test_sanitize_rewrites_relative_urls(): void {
 		$input = '<a href="/page.html">Link</a>';
 		$site_url = 'https://example.com';
