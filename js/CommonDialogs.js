@@ -353,13 +353,18 @@ const	CommonDialogs = {
 					if (App.isPrefs()) {
 						dijit.byId("feedTree").reload();
 					} else {
-						if (feed_id === Feeds.getActive())
+						if (feed_id === Feeds.getActive()) {
 							setTimeout(() => {
 									Feeds.openDefaultFeed();
 								},
 								100);
 
-						if (feed_id < 0) Feeds.reload();
+							if (feed_id < 0) Feeds.reload();
+						} else {
+							// opening the default feed above closes the notice and refreshes the list, nothing does that here
+							Notify.close();
+							Feeds.reload();
+						}
 					}
 				});
 			}
