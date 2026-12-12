@@ -213,6 +213,17 @@ class Sanitizer {
 				$entry->setAttribute('loading', 'lazy');
 			}
 
+			// 'sizes="auto"' makes browsers lay the image out at a 300x150 placeholder size
+			// unless 'width' and 'height' attributes are present, and those are removed below
+			if ($entry->hasAttribute('sizes')) {
+				$sizes = trim((string) preg_replace('/^\s*auto\s*(,|$)/i', '', $entry->getAttribute('sizes')));
+
+				if ($sizes !== '')
+					$entry->setAttribute('sizes', $sizes);
+				else
+					$entry->removeAttribute('sizes');
+			}
+
 			if ($entry->hasAttribute('poster')) {
 				$rewritten_url = UrlHelper::rewrite_relative($rewrite_base_url, $entry->getAttribute('poster'), $entry->tagName, 'poster');
 
