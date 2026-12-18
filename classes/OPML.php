@@ -20,6 +20,26 @@ class OPML extends Handler_Protected {
 
 	// Export
 
+	public static function format_category_outline(string $cat_title, string $ttrss_specific_qpart): string {
+		return "<outline text=\"$cat_title\" title=\"$cat_title\" $ttrss_specific_qpart>\n";
+	}
+
+	public static function format_feed_outline(string $title, string $url, string $ttrss_specific_qpart, string $html_url_qpart): string {
+		return "<outline type=\"rss\" text=\"$title\" title=\"$title\" xmlUrl=\"$url\" $ttrss_specific_qpart $html_url_qpart/>\n";
+	}
+
+	public static function cleanup_empty_categories(DOMDocument $doc): void {
+		$xpath = new DOMXPath($doc);
+		$outlines = $xpath->query("//outline[@title and not(@xmlUrl)]");
+
+		// cleanup empty categories
+		/** @var DOMElement $node */
+		foreach ($outlines as $node) {
+			if ($node->getElementsByTagName('outline')->length == 0)
+				$node->parentNode->removeChild($node);
+		}
+	}
+
 	private function opml_export_category(int $owner_uid, int $cat_id, bool $hide_private_feeds = false, bool $include_settings = true): string {
 		$hide_qpart = $hide_private_feeds ? "(private IS false AND auth_login = '' AND auth_pass = '')" : 'true';
 
@@ -43,7 +63,7 @@ class OPML extends Handler_Protected {
 			$cat_title = "";
 		}
 
-		if ($cat_title) $out .= "<outline text=\"$cat_title\" $ttrss_specific_qpart>\n";
+		if ($cat_title) $out .= self::format_category_outline($cat_title, $ttrss_specific_qpart);
 
 		$sth = $this->pdo->prepare("SELECT id,title
 			FROM ttrss_feed_categories WHERE
@@ -80,7 +100,7 @@ class OPML extends Handler_Protected {
 
 			$html_url_qpart = $site_url ? "htmlUrl=\"$site_url\"" : '';
 
-			$out .= "<outline type=\"rss\" text=\"$title\" xmlUrl=\"$url\" $ttrss_specific_qpart $html_url_qpart/>\n";
+			$out .= self::format_feed_outline($title, $url, $ttrss_specific_qpart, $html_url_qpart);
 		}
 
 		if ($cat_title) $out .= "</outline>\n";
@@ -229,15 +249,7 @@ class OPML extends Handler_Protected {
 		$doc->preserveWhiteSpace = false;
 		$doc->loadXML($out);
 
-		$xpath = new DOMXPath($doc);
-		$outlines = $xpath->query("//outline[@title]");
-
-		// cleanup empty categories
-		/** @var DOMElement $node */
-		foreach ($outlines as $node) {
-			if ($node->getElementsByTagName('outline')->length == 0)
-				$node->parentNode->removeChild($node);
-		}
+		self::cleanup_empty_categories($doc);
 
 		$res = $doc->saveXML();
 
