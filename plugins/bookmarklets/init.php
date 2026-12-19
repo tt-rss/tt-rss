@@ -231,7 +231,7 @@ class Bookmarklets extends Plugin {
 
 				$action = clean($_REQUEST["action"] ?? "");
 
-				if ($action == 'share') {
+				if ($action == 'share' && validate_csrf(clean($_POST['csrf_token'] ?? ''))) {
 
 					$title = strip_tags(clean($_REQUEST["title"]));
 					$url = strip_tags(clean($_REQUEST["url"]));
