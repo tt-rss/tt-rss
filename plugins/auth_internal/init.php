@@ -22,6 +22,7 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
 
 			$user_id = UserHelper::find_user_by_login($login);
 
+			// Authenticate OTP-enabled users or prompt for a verification code.
 			if ($user_id && UserHelper::is_otp_enabled($user_id)) {
 
 				// only allow app passwords for service logins if OTP is enabled
@@ -33,12 +34,36 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
 					return false;
 
 				if ($otp) {
-					if ($this->check_password($user_id, $password) && UserHelper::check_otp($user_id, $otp))
+					$attempt = false;
+
+					if (Config::get_schema_version() >= 145) {
+						// Reserve the interval atomically to prevent concurrent OTP attempts.
+						$sth = ORM::get_db()->prepare('UPDATE ttrss_users SET last_auth_attempt = ?
+							WHERE id = ? AND (last_auth_attempt IS NULL OR last_auth_attempt <= ?)
+							RETURNING last_auth_attempt');
+						$sth->execute([Db::NOW(), $user_id, Db::NOW(-Config::get(Config::AUTH_MIN_INTERVAL))]);
+						$attempt = $sth->fetchColumn();
+
+						if ($attempt === false) {
+							$this->report_throttled($login);
+							return false;
+						}
+					}
+
+					// Check the password and OTP, and clear 'last_auth_attempt' (if unchanged) if successful.
+					if ($this->check_password($user_id, $password) && UserHelper::check_otp($user_id, $otp)) {
+						if ($attempt !== false) {
+							$sth = ORM::get_db()->prepare('UPDATE ttrss_users SET last_auth_attempt = NULL
+								WHERE id = ? AND last_auth_attempt = ?');
+							$sth->execute([$user_id, $attempt]);
+						}
 						return $user_id;
-					else
+					} else {
 						return false;
+					}
 
 				} else {
+					// Prompt for an OTP when none was supplied.
 					$return = urlencode(with_trailing_slash($_REQUEST["return"]));
 					?>
 					<!DOCTYPE html>
@@ -107,9 +132,7 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
 			}
 		}
 
-		// service logins: check app passwords first but allow regular password
-		// as a fallback if OTP is not enabled
-
+		// For other service logins, try app passwords before the regular password.
 		if ($service && Config::get_schema_version() > 138) {
 			$user_id = $this->check_app_password($login, $password, $service);
 
@@ -120,6 +143,7 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
 		if (Config::get(Config::DISABLE_LOGIN_FORM))
 			return false;
 
+		// Throttle and verify regular password logins.
 		if ($login) {
 			$user = ORM::for_table('ttrss_users')
 				->where_raw('LOWER(login) = LOWER(?)', [$login])
@@ -131,13 +155,7 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
 						$last_auth_attempt = strtotime($user->last_auth_attempt);
 
 						if ($last_auth_attempt && time() - $last_auth_attempt < Config::get(Config::AUTH_MIN_INTERVAL)) {
-							Logger::log(E_USER_NOTICE, "Too many authentication attempts for {$user->login}, throttled.");
-
-							// start an empty session to deliver login error message
-							if (session_status() != PHP_SESSION_ACTIVE)
-								session_start();
-
-							$_SESSION["login_error_msg"] = __("Too many authentication attempts, throttled.");
+							$this->report_throttled($user->login);
 
 							$user->last_auth_attempt = Db::NOW();
 							$user->save();
@@ -161,6 +179,15 @@ class Auth_Internal extends Auth_Base implements IAuthModule2 {
 		}
 
 		return false;
+	}
+
+	private function report_throttled(string $login): void {
+		Logger::log(E_USER_NOTICE, "Too many authentication attempts for $login, throttled.");
+
+		if (session_status() != PHP_SESSION_ACTIVE)
+			session_start();
+
+		$_SESSION["login_error_msg"] = __("Too many authentication attempts, throttled.");
 	}
 
 	/**

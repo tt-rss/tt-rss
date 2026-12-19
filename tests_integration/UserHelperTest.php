@@ -33,6 +33,8 @@ final class UserHelperTest extends DbTestCase {
     }
 
     protected function tearDown(): void {
+        unset($_REQUEST['otp']);
+
         parent::tearDown();
 
         $pdo = Db::pdo();
@@ -91,6 +93,46 @@ final class UserHelperTest extends DbTestCase {
 
     public function test_login_is_case_insensitive(): void {
         $this->assertTrue(UserHelper::authenticate('TESTUSER', 'testpass123'));
+    }
+
+    public function test_otp_login_throttles_wrong_password(): void {
+        $this->assert_otp_failure_is_throttled(true);
+    }
+
+    public function test_otp_login_throttles_wrong_code(): void {
+        $this->assert_otp_failure_is_throttled(false);
+    }
+
+    private function assert_otp_failure_is_throttled(bool $wrongPassword): void {
+        Config::set(Config::AUTH_MIN_INTERVAL, 5);
+
+        $user = ORM::for_table('ttrss_users')->find_one($this->testUid);
+        $user->otp_enabled = true;
+        $user->otp_secret = 'test-secret';
+        $user->save();
+
+        $totp = \OTPHP\TOTP::create(UserHelper::get_otp_secret($this->testUid, true));
+        $code = (int) $totp->now();
+        if ($code === 0)
+            $this->markTestSkipped('A zero OTP is treated as a request for the OTP form.');
+
+        $authenticator = new Auth_Internal();
+        $_REQUEST['otp'] = $wrongPassword ? $code : ($code === 1 ? 2 : 1);
+        $this->assertFalse($authenticator->authenticate('testuser', $wrongPassword ? 'wrong' : 'testpass123'));
+
+        $_REQUEST['otp'] = $code;
+        $this->assertFalse($authenticator->authenticate('testuser', 'testpass123'));
+
+        $user = ORM::for_table('ttrss_users')->find_one($this->testUid);
+        $this->assertNotNull($user->last_auth_attempt);
+        $user->last_auth_attempt = Db::NOW(-6);
+        $user->save();
+
+        $_REQUEST['otp'] = (int) $totp->now();
+        $this->assertSame($this->testUid, $authenticator->authenticate('testuser', 'testpass123'));
+        $user = ORM::for_table('ttrss_users')->find_one($this->testUid);
+        $this->assertNull($user->last_auth_attempt);
+        $this->assertSame($this->testUid, $authenticator->authenticate('testuser', 'testpass123'));
     }
 
     // ── Disabled user ────────────────────────────────────────────────────────
