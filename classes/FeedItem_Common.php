@@ -155,7 +155,35 @@ abstract class FeedItem_Common extends FeedItem {
 			$encs[] = $enc;
 		}
 
-		return $encs;
+		return self::dedupe_enclosures($encs);
+	}
+
+	/**
+	 * Remove duplicate enclosures by URL, keeping the first occurrence.
+	 *
+	 * Feeds sometimes repeat the same media URL in different elements, e.g.
+	 * RSS <enclosure> and Media RSS <media:thumbnail>, which would otherwise
+	 * be imported as two separate attachments. The first occurrence is kept
+	 * because it usually carries the more specific MIME type.
+	 *
+	 * @param array<int, FeedEnclosure> $encs
+	 * @return array<int, FeedEnclosure>
+	 */
+	protected static function dedupe_enclosures(array $encs): array {
+		$rv = [];
+		$seen = [];
+
+		foreach ($encs as $enc) {
+			if ($enc->link !== '') {
+				if (isset($seen[$enc->link])) continue;
+
+				$seen[$enc->link] = true;
+			}
+
+			$rv[] = $enc;
+		}
+
+		return $rv;
 	}
 
 	function count_children(DOMElement $node): int {

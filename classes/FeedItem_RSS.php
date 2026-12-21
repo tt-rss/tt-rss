@@ -149,7 +149,7 @@ class FeedItem_RSS extends FeedItem_Common {
 
 		array_push($encs, ...parent::get_enclosures());
 
-		return $encs;
+		return self::dedupe_enclosures($encs);
 	}
 
 	function get_language(): string {

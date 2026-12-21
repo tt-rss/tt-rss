@@ -493,6 +493,101 @@ final class FeedItemCommonTest extends TestCase {
         $this->assertCount(3, $encs);
     }
 
+    public function test_rss_get_enclosures_deduplicates_thumbnail_matching_enclosure(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Test</title>
+    <item>
+      <title>Duplicate Thumbnail</title>
+      <link>https://example.com/dup</link>
+      <enclosure url="https://example.com/image.jpg"
+                 type="image/jpeg"
+                 length="1000"/>
+      <media:thumbnail url="https://example.com/image.jpg"/>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/image.jpg", $encs[0]->link);
+        $this->assertEquals("image/jpeg", $encs[0]->type);
+    }
+
+    public function test_rss_get_enclosures_deduplicates_media_content_and_thumbnail(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Test</title>
+    <item>
+      <title>Duplicate Media</title>
+      <link>https://example.com/dup-media</link>
+      <media:content url="https://example.com/image.jpg"
+                     type="image/jpeg"/>
+      <media:thumbnail url="https://example.com/image.jpg"/>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/image.jpg", $encs[0]->link);
+        $this->assertEquals("image/jpeg", $encs[0]->type);
+    }
+
+    public function test_rss_get_enclosures_keeps_distinct_thumbnail(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <title>Test</title>
+    <item>
+      <title>Distinct Thumbnail</title>
+      <link>https://example.com/distinct</link>
+      <enclosure url="https://example.com/audio.mp3"
+                 type="audio/mpeg"/>
+      <media:thumbnail url="https://example.com/thumb.jpg"/>
+    </item>
+  </channel>
+</rss>';
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(2, $encs);
+        $this->assertEquals("https://example.com/audio.mp3", $encs[0]->link);
+        $this->assertEquals("https://example.com/thumb.jpg", $encs[1]->link);
+    }
+
+    public function test_atom_get_enclosures_deduplicates_thumbnail_matching_enclosure(): void {
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"
+      xmlns:media="http://search.yahoo.com/mrss/">
+  <title>Test</title>
+  <entry>
+    <title>Duplicate Thumbnail</title>
+    <link href="https://example.com/atom/dup" rel="alternate"/>
+    <link href="https://example.com/image.jpg" rel="enclosure" type="image/jpeg"/>
+    <media:thumbnail url="https://example.com/image.jpg"/>
+    <id>atom-dup</id>
+  </entry>
+</feed>';
+        $parser = new FeedParser($xml);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        $encs = $items[0]->get_enclosures();
+        $this->assertCount(1, $encs);
+        $this->assertEquals("https://example.com/image.jpg", $encs[0]->link);
+        $this->assertEquals("image/jpeg", $encs[0]->type);
+    }
+
     public function test_atom_get_enclosures_media_content(): void {
         $parser = new FeedParser(self::ATOM1_ITEM_MEDIA_CONTENT);
         $this->assertTrue($parser->init());
