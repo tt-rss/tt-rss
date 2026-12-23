@@ -243,7 +243,7 @@ class Pref_Filters extends Handler_Protected {
 
 				$rv['items'][] = [
 					'title' => $entry_title,
-					'feed_title' => $entry['feed_title'],
+					'feed_title' => clean($entry['feed_title']),
 					'date' => mb_substr($entry['date_entered'], 0, 16),
 					'content_preview' => $content_preview,
 					'rules' => $rules

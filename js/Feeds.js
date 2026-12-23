@@ -635,7 +635,7 @@ const	Feeds = {
 											<fieldset>
 												<input dojoType='dijit.form.ValidationTextBox' id='search_query'
 													style='font-size : 16px; width : 540px;'
-													placeHolder="${__("Search %s...").replace("%s", Feeds.getName(Feeds.getActive(), Feeds.activeIsCat()))}"
+													placeHolder="${__("Search %s...").replace("%s", App.escapeHtml(App.unescapeHtml(Feeds.getName(Feeds.getActive(), Feeds.activeIsCat()))))}"
 													name='query' type='search' value=''>
 											</fieldset>
 

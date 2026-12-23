@@ -178,7 +178,7 @@ const	CommonDialogs = {
 
 														for (const feedUrl in feeds) {
 															if (Object.prototype.hasOwnProperty.call(feeds, feedUrl)) {
-																select.addOption({value: feedUrl, label: feeds[feedUrl]});
+																select.addOption({value: feedUrl, label: App.escapeHtml(feeds[feedUrl])});
 															}
 														}
 

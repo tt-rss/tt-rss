@@ -616,7 +616,7 @@ class Pref_Prefs extends Handler_Protected {
 
 						print "<textarea dojoType='dijit.form.SimpleTextarea' rows='4'
 							style='width: 500px; font-size : 12px;'
-							name='$pref_name'>$value</textarea><br/>";
+							name='$pref_name'>" . htmlspecialchars((string) $value) . "</textarea><br/>";
 
 						print "<div class='help-text-bottom text-muted'>" . $this->pref_help_bottom[$pref_name] . "</div>";
 
@@ -717,12 +717,12 @@ class Pref_Prefs extends Handler_Protected {
 					} else if ($pref_name == Prefs::DIGEST_PREFERRED_TIME) {
 						print "<input dojoType=\"dijit.form.ValidationTextBox\"
 							id=\"$pref_name\" regexp=\"[012]?\d:\d\d\" placeHolder=\"12:00\"
-							name=\"$pref_name\" value=\"$value\">";
+							name=\"$pref_name\" value=\"" . htmlspecialchars((string) $value) . "\">";
 						$item['help_text'] .= ". " . T_sprintf("Current server time: %s", date("H:i"));
 					} else {
 						$regexp = ($type_hint == Config::T_INT) ? 'regexp="^\d*$"' : '';
 
-						print "<input dojoType=\"dijit.form.ValidationTextBox\" $regexp name=\"$pref_name\" value=\"$value\">";
+						print "<input dojoType=\"dijit.form.ValidationTextBox\" $regexp name=\"$pref_name\" value=\"" . htmlspecialchars((string) $value) . "\">";
 					}
 
 					if ($item['help_text'])
