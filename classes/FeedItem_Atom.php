@@ -200,7 +200,7 @@ class FeedItem_Atom extends FeedItem_Common {
 
 		array_push($encs, ...parent::get_enclosures());
 
-		return $encs;
+		return self::dedupe_enclosures($encs);
 	}
 
 	function get_language(): string {
