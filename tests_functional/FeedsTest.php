@@ -64,4 +64,24 @@ final class FeedsTest extends TestCase {
             Feeds::_get_title("some-string-id", $_SESSION['uid'])
         );
     }
+
+    public function test_decrypt_feed_pass(): void {
+        Config::set(Config::ENCRYPTION_KEY, bin2hex(Crypt::generate_key()));
+
+        try {
+            $this->assertSame('secret', Feeds::decrypt_feed_pass(base64_encode(serialize(Crypt::encrypt_string('secret')))));
+            $this->assertSame('plain', Feeds::decrypt_feed_pass('plain'));
+
+            // serialized data which isn't an encrypted object is a plaintext password
+            foreach (['b:1;', serialize(new ArrayObject([]))] as $data)
+                $this->assertSame(base64_encode($data), Feeds::decrypt_feed_pass(base64_encode($data)));
+
+            // encrypted objects made up by the user
+            foreach (['unsupported', 'xchacha20poly1305_ietf'] as $algo)
+                foreach (['short', str_repeat('n', 24)] as $nonce)
+                    $this->assertSame('', Feeds::decrypt_feed_pass(base64_encode(serialize(['algo' => $algo, 'nonce' => $nonce, 'payload' => str_repeat('p', 40)]))));
+        } finally {
+            Config::set(Config::ENCRYPTION_KEY, '');
+        }
+    }
 }

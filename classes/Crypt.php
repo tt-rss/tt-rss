@@ -38,6 +38,24 @@ class Crypt {
 		throw new Exception("Crypt::encrypt_string() failed to encrypt ciphertext");
 	}
 
+	/** decrypts serialize(encrypt_string()) without ever creating objects from it, because the data may come from a user
+	 *
+	 * @return string|null decrypted string payload, null if $data isn't a serialized encrypted object
+	 */
+	static function decrypt_serialized(string $data) : ?string {
+		$encrypted_data = @unserialize($data, ['allowed_classes' => false]); // avoid leaking plaintext via error message
+
+		if (!is_array($encrypted_data))
+			return null;
+
+		foreach (['algo', 'nonce', 'payload'] as $key) {
+			if (!is_string($encrypted_data[$key] ?? null))
+				return null;
+		}
+
+		return self::decrypt_string($encrypted_data);
+	}
+
 	/** decrypts payload of a valid encrypted object using Config::ENCRYPTION_KEY
 	 *
 	 * @param array{'algo': string, 'nonce': string, 'payload': string} $encrypted_data
