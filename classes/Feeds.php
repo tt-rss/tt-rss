@@ -2428,10 +2428,20 @@ class Feeds extends Handler_Protected {
 			$auth_pass_serialized = @base64_decode($auth_pass);
 
 			if ($auth_pass_serialized) {
-				$unserialized_data = @unserialize($auth_pass_serialized);
+				try {
+					$decrypted = Crypt::decrypt_serialized($auth_pass_serialized);
+				} catch (Throwable $e) {
+					// looks like an encrypted object but isn't a valid one, e.g. unknown algo or wrong nonce length
+					Logger::log(E_USER_WARNING, "Failed to decrypt a feed password: " . $e->getMessage());
+					return '';
+				}
 
-				if ($unserialized_data !== false)
-					return Crypt::decrypt_string($unserialized_data);
+				// blank passwords are never encrypted
+				if ($decrypted === '')
+					Logger::log(E_USER_WARNING, "Failed to decrypt a feed password: ENCRYPTION_KEY has changed or the data is damaged.");
+
+				if ($decrypted !== null)
+					return $decrypted;
 			}
 		}
 
