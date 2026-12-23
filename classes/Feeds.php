@@ -1422,7 +1422,7 @@ class Feeds extends Handler_Protected {
 				// looks like tsquery syntax is invalid
 				$search_query_part = "false";
 
-				$query_error_override = T_sprintf("Incorrect search syntax: %s.", implode(" ", $search_words));
+				$query_error_override = T_sprintf("Incorrect search syntax: %s.", implode(" ", array_map(htmlspecialchars(...), $search_words)));
 			}
 
 			$search_query_part .= " AND ";
@@ -2310,7 +2310,7 @@ class Feeds extends Handler_Protected {
 						 * this trick once a full error processing will be implemented.
 						 */
 						$query_keywords[] = '( will generate an error )'; // Wrong SQL.
-						$search_words[] = sprintf(__('The date keyword "%s" was not recognized.'), htmlspecialchars($query_date));
+						$search_words[] = sprintf(__('The date keyword "%s" was not recognized.'), $query_date);
 						$valid_keyword_processed = true; // Fake: to obtain the warning.
 					}
 				}

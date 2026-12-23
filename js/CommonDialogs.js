@@ -372,7 +372,9 @@ const	CommonDialogs = {
 			return false;
 		},
 		editFeed: function (feed_id) {
-			if (feed_id <= 0)
+			feed_id = parseInt(feed_id); // may come from the URL and ends up in a handler
+
+			if (!(feed_id > 0))
 				return alert(__("You can't edit this kind of feed."));
 
 			const dialog = new fox.SingleUseDialog({
@@ -686,7 +688,7 @@ const	CommonDialogs = {
 								<button dojoType='dijit.form.Button' style='float : left' class='alt-info'
 									onclick='window.open("https://tt-rss.org/docs/Generated-Feeds.html", "_blank", "noreferrer")'>
 									<i class='material-icons'>help</i> ${__("More info...")}</button>
-								<button dojoType='dijit.form.Button' onclick='return App.dialogOf(this).regenFeedKey(${JSON.stringify(feed)}, ${JSON.stringify(is_cat)})'>
+								<button dojoType='dijit.form.Button' onclick="return App.dialogOf(this).regenFeedKey(${App.escapeHtml(JSON.stringify(feed))}, ${App.escapeHtml(JSON.stringify(is_cat))})">
 									${App.FormFields.icon("refresh")}
 									${__('Generate new URL')}
 								</button>
