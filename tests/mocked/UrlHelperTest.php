@@ -380,6 +380,8 @@ final class UrlHelperTest extends TestCase {
 	public function testCanonicalizeIpv4LiteralNormalizesHexOctalAndDecimalForms(): void {
 		$this->assertSame('127.0.0.1', UrlHelper::canonicalize_ipv4_literal('0177.0.0.1'));
 		$this->assertSame('127.0.0.1', UrlHelper::canonicalize_ipv4_literal('0x7f.0.0.1'));
+		$this->assertSame('127.0.0.1', UrlHelper::canonicalize_ipv4_literal('127.0x.0X.1'));
+		$this->assertSame('0.0.0.0', UrlHelper::canonicalize_ipv4_literal('0x'));
 		$this->assertSame('127.0.0.1', UrlHelper::canonicalize_ipv4_literal('127.0.0.1'));
 		$this->assertNull(UrlHelper::canonicalize_ipv4_literal('0xgg.0.0.1'));
 		$this->assertNull(UrlHelper::canonicalize_ipv4_literal('1.2.3.4.5'));
@@ -391,6 +393,13 @@ final class UrlHelperTest extends TestCase {
 		$this->assertTrue(UrlHelper::has_disallowed_ip('http://localhost/path'));
 		$this->assertTrue(UrlHelper::has_disallowed_ip('https://localhost:8080/'));
 		$this->assertTrue(UrlHelper::has_disallowed_ip('http://LOCALHOST/'));
+	}
+
+	public function testIsDisallowedIpDetectsLocalhostSubdomains(): void {
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://foo.localhost/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('https://a.b.LOCALHOST.:443/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://mylocalhost/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://localhost.example.com/'));
 	}
 
 	public function testIsDisallowedIpDetects127Loopback(): void {
