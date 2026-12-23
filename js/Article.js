@@ -162,7 +162,6 @@ const Article = {
 	},
 	renderEnclosures: function (enclosures) {
 		return `
-				${enclosures.formatted}
 				${enclosures.can_inline ?
 					`<div class='attachments-inline'>
 						${enclosures.entries.map((enc) => {
@@ -203,16 +202,28 @@ const Article = {
 					<span>${__('Attachments')}</span>
 					<div dojoType="dijit.Menu" style="display: none">
 					${enclosures.entries.map((enc) => `
-							<div onclick='App.openUrl(${JSON.stringify(enc.content_url)})'
+							<div onclick="App.openUrl(${App.escapeHtml(JSON.stringify(enc.content_url))})"
 								title="${App.escapeHtml(enc.title ? enc.title : enc.content_url)}" dojoType="dijit.MenuItem">
-									${enc.title ? enc.title : enc.filename}
+									${App.escapeHtml(enc.title ? enc.title : enc.filename)}
 							</div>
 						`).join("")}
 					</div>
 				</div>` : ''}
 			`
 	},
-	render: function (article) {
+	// article content comes from feeds and must never reach dojo.parser, which runs code found in attributes: only our own markup
+	// is parsed, with feed values escaped
+	setContent: function(container, hl) {
+		const enclosures = document.createElement("div");
+
+		enclosures.innerHTML = Article.renderEnclosures(hl.enclosures).trim();
+		dojo.parser.parse(enclosures);
+
+		// "formatted" comes from plugins, which build it from feed values: not parsed either
+		container.innerHTML = (hl.content || "").trim() + (hl.enclosures.formatted || "");
+		container.append(...enclosures.childNodes);
+	},
+	render: function (article, hl) {
 		App.cleanupMemory("content-insert");
 
 		dijit.byId("headlines-wrap-inner").addChild(
@@ -226,6 +237,8 @@ const Article = {
 		}
 
 		c.attr('content', article);
+		Article.setContent(c.domNode.querySelector(".post > .content"), hl);
+
 		PluginHost.run(PluginHost.HOOK_ARTICLE_RENDERED, c.domNode);
 
 		//Headlines.correctHeadlinesOffset(Article.getActive());
@@ -262,9 +275,7 @@ const Article = {
 
 			const container = row.querySelector(".content-inner");
 
-			container.innerHTML = (hl.content || "").trim() + Article.renderEnclosures(hl.enclosures).trim();
-
-			dojo.parser.parse(container);
+			Article.setContent(container, hl);
 
 			// blank content element might screw up onclick selection and keyboard moving
 			if (container.textContent.length === 0)
@@ -319,14 +330,11 @@ const Article = {
 						</div>
 					</div>
 					${Article.renderNote(hl.id, hl.note)}
-					<div class="content" lang="${hl.lang ? App.escapeHtml(hl.lang) : 'en'}">
-						${hl.content}
-						${Article.renderEnclosures(hl.enclosures)}
-					</div>
+					<div class="content" lang="${hl.lang ? App.escapeHtml(hl.lang) : 'en'}"></div>
 					</div>`;
 
 				Headlines.toggleUnread(id, 0);
-				this.render(article);
+				this.render(article, hl);
 			}
 		}
 

@@ -9,6 +9,13 @@ class Sanitizer {
 		$disallowed_attributes = array_map(strtolower(...), $disallowed_attributes);
 
 		$xpath = new DOMXPath($doc);
+
+		// browsers read the content of these as raw text, libxml2 (iframe: before 2.14) as markup: anything left inside could close the element and leave it.
+		// All but iframe are not allowed below, unless a plugin allows them
+		foreach ($xpath->query('//iframe|//noembed|//noframes|//noscript|//plaintext|//script|//style|//template|//textarea|//title|//xmp') as $entry)
+			while ($entry->firstChild)
+				$entry->removeChild($entry->firstChild);
+
 		$entries = $xpath->query('//*');
 
 		foreach ($entries as $entry) {
@@ -28,6 +35,8 @@ class Sanitizer {
 
 					if (str_starts_with($attr_lower, 'on')
 							|| str_starts_with($attr_lower, 'data-')
+							// dojo.parser creates widgets from these, and functions from their other attributes
+							|| str_contains($attr_lower, 'dojo') || in_array($attr_lower, ['jsid', 'widgetid'])
 							|| ($attr_lower == 'href' && str_starts_with(strtolower(mb_ereg_replace('^\s+', '', $attr->value)), 'javascript:'))
 							|| in_array($attr_lower, $disallowed_attributes)) {
 						$attrs_to_remove[] = $attr;
@@ -43,7 +52,18 @@ class Sanitizer {
 	}
 
 	public static function iframe_whitelisted(DOMElement $entry): bool {
-		$src = parse_url($entry->getAttribute("src"), PHP_URL_HOST);
+		$parts = parse_url($entry->getAttribute("src"));
+
+		// only http(s) frames can be whitelisted: javascript://www.youtube.com/... has a whitelisted host too
+		if (!is_array($parts) || (isset($parts["scheme"]) && !in_array(strtolower($parts["scheme"]), ["http", "https"], true)))
+			return false;
+
+		// no userinfo: parse_url() keeps a '\' in it while browsers end the host there,
+		// so 'https://evil.example\@www.youtube.com/' is youtube here and evil.example in the frame
+		if (isset($parts["user"]) || isset($parts["pass"]))
+			return false;
+
+		$src = $parts["host"] ?? "";
 
 		if (!empty($src))
 			return PluginHost::getInstance()->run_hooks_until(PluginHost::HOOK_IFRAME_WHITELISTED, true, $src);

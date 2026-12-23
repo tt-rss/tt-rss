@@ -29,7 +29,12 @@ Plugins.Shorten_Expanded = {
 				<div class="content-shrink-wrap">
 					${content_inner.innerHTML}
 					${attachments ? attachments.innerHTML : ''}
-				</div>
+				</div>`;
+
+			// parsed on its own: article content must never reach dojo.parser
+			const prompt = document.createElement("div");
+
+			prompt.innerHTML = `
 				<button dojoType="dijit.form.Button" class="alt-info expand-prompt" onclick="return Plugins.Shorten_Expanded.expand('${row.id}')" href="#">
 					${App.FormFields.icon('add')}
 					${__("Expand article")}
@@ -38,7 +43,8 @@ Plugins.Shorten_Expanded = {
 			if (attachments)
 				attachments.innerHTML = "";
 
-			dojo.parser.parse(content_inner);
+			dojo.parser.parse(prompt);
+			content_inner.append(...prompt.childNodes);
 
 			return true;
 		}
