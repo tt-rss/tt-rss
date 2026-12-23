@@ -26,11 +26,28 @@ The needle is taken verbatim from the raw URI rather than from parsed
 components, so credentials that URI normalization would rewrite, such as raw
 control bytes or unencoded reserved characters, are still found in text that
 embeds the URI exactly as given, for example transport error messages. A URI
-without `://` is treated as authority-form: a host and port with optional
-userinfo.
+that does not start with a scheme and `://` is treated as authority-form, a host
+and port with optional userinfo, after any leading `//`. One that starts with
+`?`, `#`, or a single `/` has no userinfo.
 
 A URI that does not parse has no trustworthy authority boundary, so everything
 between any scheme and its last `@` is redacted as a safe-side fallback.
+
+## `GuzzleHttp\Psr7\UriRedactor::redactUserInfoInFilename`
+
+`public static function redactUserInfoInFilename(string $subject, string $filename): string`
+
+Redacts the userinfo of a stream filename wherever it appears in a subject
+string, including as PHP prints the filename in its own messages, where it is
+masked only up to the first `@`.
+
+A filename carries userinfo when it starts with a scheme of two or more
+characters, `://`, and a non-empty authority. Any other filename leaves the
+subject unchanged. This errs on the side of masking: a relative path that
+follows a scheme and `://` is read as an authority, a filename that does not
+parse is redacted from its scheme to its last `@`, and the userinfo is replaced
+everywhere in the subject, not only in the authority. A URL nested in the
+filename of another wrapper, such as a `php://filter` resource, is not redacted.
 
 ## `GuzzleHttp\Psr7\UriRedactor::redactUriForMessage`
 
