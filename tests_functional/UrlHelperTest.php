@@ -473,6 +473,14 @@ final class UrlHelperTest extends TestCase {
         $mock->reset();
     }
 
+    public function test_fetch_reports_why_validation_failed(): void {
+        $this->assertFalse(UrlHelper::fetch(['url' => 'https://example.com:8080/feed']));
+        $this->assertEquals('Requested URL failed extended validation: port is not 80 or 443.', UrlHelper::$fetch_last_error);
+
+        $this->assertFalse(UrlHelper::fetch(['url' => 'ftp://example.com/feed']));
+        $this->assertEquals('Requested URL failed extended validation: scheme is not http or https.', UrlHelper::$fetch_last_error);
+    }
+
     public function test_fetch_redirect_to_loopback_rejected(): void {
         $mock = new MockHandler();
         UrlHelper::$client = new Client([
