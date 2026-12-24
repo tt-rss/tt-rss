@@ -61,8 +61,7 @@ final class SanitizerTest extends TestCase {
 
     public function test_sanitize_unicode_content(): void {
         $result = Sanitizer::sanitize('<p>中文内容</p>');
-        // DOMDocument may encode unicode as HTML entities
-        $this->assertStringContainsString('&#20013;', $result);
+        $this->assertStringContainsString('中文内容', html_entity_decode($result, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     public function test_sanitize_html_entities_preserved(): void {
