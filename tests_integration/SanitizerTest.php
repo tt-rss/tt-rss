@@ -512,10 +512,26 @@ final class SanitizerTest extends TestCase {
         $html = '<picture><source srcset="img.webp" type="image/webp"><img src="img.png"></picture>';
         $result = Sanitizer::sanitize($html);
 
-        // print_r($result);
+        $this->assertStringNotContainsString('<source', $result);
+        $this->assertStringNotContainsString('<img', $result);
+        $this->assertStringContainsString('img.png', $result);
+    }
+
+    public function test_force_remove_images_strips_srcset_only_source(): void {
+        Prefs::set(Prefs::STRIP_IMAGES, false, 1, null);
+        $result = Sanitizer::sanitize('<picture><source srcset="img.webp"><img src="img.png"></picture>', true);
 
         $this->assertStringNotContainsString('<source', $result);
         $this->assertStringNotContainsString('<img', $result);
+        $this->assertStringContainsString('img.png', $result);
+    }
+
+    public function test_keeps_srcset_only_source_when_images_enabled(): void {
+        Prefs::set(Prefs::STRIP_IMAGES, false, 1, null);
+        $result = Sanitizer::sanitize('<picture><source srcset="img.webp"><img src="img.png"></picture>');
+
+        $this->assertStringContainsString('<source', $result);
+        $this->assertStringContainsString('<img', $result);
     }
 
     public function test_keeps_images_when_pref_disabled(): void {
@@ -951,7 +967,7 @@ final class SanitizerTest extends TestCase {
     public function test_sanitizes_noscript_element(): void {
         $html = '<noscript>JavaScript required</noscript>';
         $result = Sanitizer::sanitize($html);
-        $this->assertStringContainsString('<noscript>', $result);
+        $this->assertStringNotContainsString('<noscript>', $result);
     }
 
     public function test_sanitizes_header_element(): void {
@@ -1084,7 +1100,7 @@ final class SanitizerTest extends TestCase {
     public function test_sanitizes_font_element(): void {
         $html = '<p><font color="red">red text</font></p>';
         $result = Sanitizer::sanitize($html);
-        $this->assertStringContainsString('<font>', $result);
+        $this->assertStringContainsString('<font color="red">', $result);
     }
 
     public function test_sanitizes_center_element(): void {

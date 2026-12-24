@@ -208,6 +208,18 @@ class Sanitizer {
 			if (!$src_valid)
 				$entry->removeAttribute('src');
 
+			// A source can load images via srcset alone; preserve children that the HTML parser may have nested inside it.
+			if ($entry->nodeName == 'source' && !$entry->hasAttribute('src') &&
+					(($owner && Prefs::get(Prefs::STRIP_IMAGES, $owner, $profile)) || $force_remove_images || ($_SESSION['bw_limit'] ?? false))) {
+				if ($entry->parentNode) {
+					while ($entry->firstChild)
+						$entry->parentNode->insertBefore($entry->firstChild, $entry);
+
+					$entry->parentNode->removeChild($entry);
+				}
+				continue;
+			}
+
 			if ($entry->nodeName == 'img') {
 				$entry->setAttribute('referrerpolicy', 'no-referrer');
 				$entry->setAttribute('loading', 'lazy');
