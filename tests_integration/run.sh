@@ -26,35 +26,30 @@ log() {
 
 # ── Configuration ────────────────────────────────────────────────────────────
 
-export PG_PORT=55432
-export PHP_PORT1=9080
-export PHP_PORT2=9081
+export PG_PORT="${__TTRSS_PG_PORT:-55432}"
+export PHP_PORT1="${__TTRSS_PHP_PORT1:-9080}"
+export PHP_PORT2="${__TTRSS_PHP_PORT2:-9081}"
 
-export PG_USER="ttrss_test"
-export PG_PASS="ttrss_test"
-export PG_DB="ttrss_test"
+export PG_USER="${__TTRSS_PG_USER:-ttrss_test}"
+export PG_PASS="${__TTRSS_PG_PASS:-ttrss_test}"
+export PG_DB="${__TTRSS_PG_DB:-ttrss_test}"
 
 if [[ -n "${__TTRSS_PG_DATA_DIR:-}" ]]; then
     export PG_DATA_DIR="$__TTRSS_PG_DATA_DIR"
 fi
 
-PHP_BIN=""
-
-if [[ -n "${__TTRSS_PHP_BIN:-}" ]]; then
-    PHP_BIN="${__TTRSS_PHP_BIN}"
-else
-    # Try common locations for php
-    for candidate in \
-        "php84" \
-        "php8.4" \
-        "php" \
-    ; do
-        if command -v $candidate >/dev/null; then
-            PHP_BIN=$(command -v $candidate)
-            break
-        fi
-    done
+PHP_BIN="${__TTRSS_PHP_BIN:-php}"
+PHPUNIT_BIN="${__TTRSS_PHPUNIT_BIN:-}"
+if [[ -z "$PHPUNIT_BIN" ]]; then
+    if command -v phpunit >/dev/null; then
+        PHPUNIT_BIN=phpunit
+    elif [[ -x "$PROJECT_ROOT/vendor/bin/phpunit" ]]; then
+        PHPUNIT_BIN="$PROJECT_ROOT/vendor/bin/phpunit"
+    else
+        PHPUNIT_BIN="$PROJECT_ROOT/phpunit"
+    fi
 fi
+EXTERNAL_PG="${__TTRSS_EXTERNAL_PG:-false}"
 
 CLEANUP_ONLY=false
 KEEP_DB=false
@@ -90,7 +85,16 @@ cleanup() {
         wait "$PHP_SERVER2_PID" 2>/dev/null || true
     fi
 
-    # Stop PostgreSQL
+    if (( RC != 0 )); then
+        for logfile in "${SERVER1_LOG:-}" "${SERVER2_LOG:-}"; do
+            if [[ -f "$logfile" ]]; then
+                log "Server log: $logfile"
+                cat "$logfile" >&2
+            fi
+        done
+    fi
+
+    # Stop the managed PostgreSQL instance, if one is in use.
     if [[ -n "${PG_HELPER:-}" ]]; then
         "$PG_HELPER" stop 2>/dev/null || true
         if [[ "$KEEP_DB" != "true" ]]; then
@@ -98,13 +102,8 @@ cleanup() {
         fi
     fi
 
-    # if [ $RC != 0 ]; then
-    #   cat "$PROJECT_ROOT/tests_integration/php_server1.log"
-    #   cat "$PROJECT_ROOT/tests_integration/php_server2.log"
-    # fi
-
-    rm -f -- "$PROJECT_ROOT/tests_integration/php_server1.log"
-    rm -f -- "$PROJECT_ROOT/tests_integration/php_server2.log"
+    if [[ -n "${SERVER1_LOG:-}" ]]; then rm -f -- "$SERVER1_LOG"; fi
+    if [[ -n "${SERVER2_LOG:-}" ]]; then rm -f -- "$SERVER2_LOG"; fi
 }
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -121,8 +120,14 @@ fi
 # Ensure we're in the project root
 cd "$PROJECT_ROOT"
 
-# Make sure pg_helper is executable
-PG_HELPER="$SCRIPT_DIR/pg_helper.sh"
+if ! command -v "$PHP_BIN" >/dev/null; then
+    echo "PHP executable not found: $PHP_BIN" >&2
+    exit 1
+fi
+if ! command -v "$PHPUNIT_BIN" >/dev/null; then
+    echo "PHPUnit executable not found: $PHPUNIT_BIN" >&2
+    exit 1
+fi
 
 log "═══════════════════════════════════════════════════════"
 log "  tt-rss Integration Test Runner"
@@ -134,19 +139,23 @@ log "PG Data Dir: ${PG_DATA_DIR:-<auto>}"
 log "───────────────────────────────────────────────────────"
 
 # Step 1: Initialize PostgreSQL
-log "Step 1/5: Initializing PostgreSQL ..."
-"$PG_HELPER" init
-"$PG_HELPER" start
+if [[ "$EXTERNAL_PG" != "true" ]]; then
+    PG_HELPER="$SCRIPT_DIR/pg_helper.sh"
+    log "Step 1/5: Initializing PostgreSQL ..."
+    "$PG_HELPER" init
+    "$PG_HELPER" start
 
-# Step 2: Create database user and database
-log "Step 2/5: Creating database user and database ..."
-"$PG_HELPER" create-user
-"$PG_HELPER" create-db
+    log "Step 2/5: Creating database user and database ..."
+    "$PG_HELPER" create-user
+    "$PG_HELPER" create-db
+else
+    log "Using external PostgreSQL; the configured database must be dedicated to this test run."
+fi
 
 # Step 3: Run schema migrations
 log "Step 3/5: Running schema migrations ..."
 
-export TTRSS_DB_HOST=localhost
+export TTRSS_DB_HOST="${__TTRSS_PG_HOST:-localhost}"
 export TTRSS_DB_PORT=${PG_PORT}
 export TTRSS_DB_NAME="${PG_DB}"
 export TTRSS_DB_USER="${PG_USER}"
@@ -160,10 +169,8 @@ export OTEL_LOGS_EXPORTER=none
 export OTEL_PHP_DISABLED_INSTRUMENTATIONS=pdo,guzzle,psr18,slim,io
 # we have to set it here so it's also available to code running in PHP development server
 export IS_INTEGRATION_TESTING=true
-export XDEBUG_MODE=coverage
-
-$PHP_BIN ./update.php --update-schema=force-yes
-$PHP_BIN ./update.php --user-enable-api admin:true
+"$PHP_BIN" ./update.php --update-schema=force-yes
+"$PHP_BIN" ./update.php --user-enable-api admin:true
 
 # Step 3b: Seed synthetic test data
 # log "Step 3b/5: Seeding test data ..."
@@ -172,26 +179,30 @@ $PHP_BIN ./update.php --user-enable-api admin:true
 # Step 4: Start PHP development server
 log "Step 4/5: Starting PHP development servers, ports: $PHP_PORT1 / $PHP_PORT2..."
 
-# Start PHP server in background, redirect its output
-nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT1" -t "$PROJECT_ROOT" \
-    > "$PROJECT_ROOT/tests_integration/php_server1.log" 2>&1 &
+SERVER1_LOG="$(mktemp)"
+SERVER2_LOG="$(mktemp)"
+
+"$PHP_BIN" -S "127.0.0.1:$PHP_PORT1" -t "$PROJECT_ROOT" \
+    > "$SERVER1_LOG" 2>&1 &
 PHP_SERVER1_PID=$!
 
 # Since it is single-threaded we need to run another one for mock outgoing requests
-nohup "$PHP_BIN" -S "0.0.0.0:$PHP_PORT2" -t "$PROJECT_ROOT" \
-    > "$PROJECT_ROOT/tests_integration/php_server2.log" 2>&1 &
+"$PHP_BIN" -S "127.0.0.1:$PHP_PORT2" -t "$PROJECT_ROOT" \
+    > "$SERVER2_LOG" 2>&1 &
 PHP_SERVER2_PID=$!
 
 # Wait for PHP server to be ready
 log "Waiting for PHP server 1 to start ..."
 for i in $(seq 1 30); do
-    if curl -fs "http://localhost:$PHP_PORT1/api/" >/dev/null 2>&1; then
+    if ! kill -0 "$PHP_SERVER1_PID" 2>/dev/null; then
+        log "PHP server 1 exited unexpectedly."
+        exit 1
+    elif curl -fs "http://127.0.0.1:$PHP_PORT1/api/" >/dev/null 2>&1; then
         log "PHP server is ready."
         break
     fi
     if (( i == 30 )); then
         log "PHP server did not start in time. Logs:"
-        cat "$PROJECT_ROOT/tests_integration/php_server1.log" >&2
         exit 1
     fi
     sleep 0.5
@@ -199,13 +210,15 @@ done
 
 log "Waiting for PHP server 2 to start ..."
 for i in $(seq 1 30); do
-    if curl -fs "http://localhost:$PHP_PORT2/api/" >/dev/null 2>&1; then
+    if ! kill -0 "$PHP_SERVER2_PID" 2>/dev/null; then
+        log "PHP server 2 exited unexpectedly."
+        exit 1
+    elif curl -fs "http://127.0.0.1:$PHP_PORT2/api/" >/dev/null 2>&1; then
         log "PHP server is ready."
         break
     fi
     if (( i == 30 )); then
         log "PHP server did not start in time. Logs:"
-        cat "$PROJECT_ROOT/tests_integration/php_server2.log" >&2
         exit 1
     fi
     sleep 0.5
@@ -215,10 +228,10 @@ done
 log "Step 5/5: Running PHPUnit integration tests ..."
 
 # Export env vars for tests
-export API_URL="http://localhost:$PHP_PORT1/api/index.php"
-export APP_URL="http://localhost:$PHP_PORT2"
+export API_URL="http://127.0.0.1:$PHP_PORT1/api/index.php"
+export APP_URL="http://127.0.0.1:$PHP_PORT2"
 
 # Run PHPUnit with the integration testsuite
-"$PHP_BIN" -d zend_extension=xdebug vendor/bin/phpunit \
+"$PHP_BIN" "$(command -v "$PHPUNIT_BIN")" \
     --configuration "$PROJECT_ROOT/phpunit.integration.xml" \
     "${PHPUNIT_ARGS[@]+"${PHPUNIT_ARGS[@]}"}"
