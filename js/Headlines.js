@@ -648,6 +648,8 @@ const Headlines = {
 
 		const tb = headlines['toolbar'];
 		const search_query = Feeds._search_query ? Feeds._search_query.query : "";
+		const generated_feed_args = [String(headlines.id), !!headlines.is_cat, search_query]
+			.map((arg) => App.escapeHtml(JSON.stringify(arg))).join(", ");
 		const target = dijit.byId('toolbar-headlines');
 
 		// TODO: is this needed? destroyDescendants() below might take care of it (?)
@@ -661,7 +663,7 @@ const Headlines = {
 			`
 				<span class='left'>
 					<a href="#" title="${__("Show as feed")}"
-						onclick='CommonDialogs.generatedFeed("${headlines.id}", ${headlines.is_cat}, ${JSON.stringify(search_query)})'>
+						onclick="CommonDialogs.generatedFeed(${generated_feed_args})">
 						<i class='icon-syndicate material-icons'>rss_feed</i>
 					</a>
 					${tb.site_url ?
