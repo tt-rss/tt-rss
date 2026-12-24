@@ -542,7 +542,7 @@ const Headlines = {
 							<a class="feed vfeedMenuAttach" style="background-color: ${hl.feed_bg_color}" data-feed-id="${hl.feed_id}"
 								title="${__('Open site')}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(App.sanitizeUrl(hl.site_url))}">${hl.feed_title}</a>
 
-							<span class="updated" title="${hl.imported}">${hl.updated}</span>
+							<span class="updated" title="${App.escapeHtml(hl.imported)}">${hl.updated}</span>
 
 							<div class="right">
 								<i class="material-icons icon-grid-span" title="${__("Span all columns")}" onclick="Article.cdmToggleGridSpan(${hl.id})">fullscreen</i>
@@ -611,7 +611,7 @@ const Headlines = {
 			<span class="feed vfeedMenuAttach" data-feed-id="${hl.feed_id}">
 				<a title="${__('Open site')}" style="background : ${hl.feed_bg_color}" target="_blank" rel="noopener noreferrer" href="${App.escapeHtml(App.sanitizeUrl(hl.site_url))}">${hl.feed_title}</a>
 			</span>
-			<div title="${hl.imported}">
+			<div title="${App.escapeHtml(hl.imported)}">
 				<span class="updated">${hl.updated}</span>
 			</div>
 			<div class="right">
@@ -667,7 +667,7 @@ const Headlines = {
 						<i class='icon-syndicate material-icons'>rss_feed</i>
 					</a>
 					${tb.site_url ?
-						`<a class="feed_title" target="_blank" href="${App.escapeHtml(App.sanitizeUrl(tb.site_url))}" title="${tb.last_updated}">${tb.title}</a>` :
+						`<a class="feed_title" target="_blank" href="${App.escapeHtml(App.sanitizeUrl(tb.site_url))}" title="${App.escapeHtml(tb.last_updated)}">${tb.title}</a>` :
 							`${search_query ? `<a href="#" onclick="Feeds.search(); return false" class="feed_title" title="${App.escapeHtml(search_query)}">${tb.title}</a>
 							<span class="cancel_search">(<a href="#" onclick="Feeds.cancelSearch(); return false">${__("Cancel search")}</a>)</span>` :
 								`<span class="feed_title">${tb.title}</span>`}`}
@@ -1520,7 +1520,7 @@ const Headlines = {
 				const name = label.caption;
 
 				labelAddMenu.addChild(new dijit.MenuItem({
-					label: name,
+					label: App.escapeHtml(name),
 					labelId: bare_id,
 					onClick: function () {
 						const id = parseInt(this.getParent().ownerMenu.currentTarget.getAttribute('data-article-id'));
@@ -1533,7 +1533,7 @@ const Headlines = {
 				}));
 
 				labelDelMenu.addChild(new dijit.MenuItem({
-					label: name,
+					label: App.escapeHtml(name),
 					labelId: bare_id,
 					onClick: function () {
 						const id = parseInt(this.getParent().ownerMenu.currentTarget.getAttribute('data-article-id'));

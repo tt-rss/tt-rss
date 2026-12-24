@@ -362,6 +362,9 @@ class Feeds extends Handler_Protected {
 								"uuid", "label_cache", "yyiw", "num_enclosures"] as $k)
 					unset($line[$k]);
 
+				// inserted as HTML by the frontend
+				$line['feed_title'] = clean($line['feed_title']);
+
 				$reply['content'][] = $line;
 			}
 		}
@@ -663,7 +666,7 @@ class Feeds extends Handler_Protected {
 		</script>
 
 			<div class="container">
-				<h1>Feed Debugger: <?= "$feed_id: " . static::_get_title($feed_id, $_SESSION['uid']) ?></h1>
+				<h1>Feed Debugger: <?= "$feed_id: " . htmlspecialchars(static::_get_title($feed_id, $_SESSION['uid']), double_encode: false) ?></h1>
 				<div class="content">
 					<form method="post" action="" dojoType="dijit.form.Form">
 						<?= \Controls\hidden_tag("op", "Feeds") ?>
@@ -1932,7 +1935,7 @@ class Feeds extends Handler_Protected {
 		/** @var DOMElement|\Dom\HTMLElement|null $entry */
 		foreach ($entries as $entry) {
 			if ($entry->getAttribute('href') !== '') {
-				$title = $entry->getAttribute('title') ?: $entry->getAttribute('type');
+				$title = clean($entry->getAttribute('title')) ?: $entry->getAttribute('type');
 				$feedUrl = UrlHelper::rewrite_relative($baseUrl, $entry->getAttribute('href'));
 				$feedUrls[$feedUrl] = $title;
 			}

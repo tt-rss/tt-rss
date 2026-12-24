@@ -11,6 +11,13 @@ final class FeedsTest extends TestCase {
         unset($_SESSION['uid']);
     }
 
+    public function test_titles_of_feeds_found_on_a_page_have_no_tags(): void {
+        $feeds = (new ReflectionMethod(Feeds::class, '_get_feeds_from_html'))->invoke(null, 'https://example.com/',
+            '<html><head><link rel="alternate" type="application/rss+xml" title="&lt;img src=x onerror=y&gt;News" href="/feed"></head></html>');
+
+        $this->assertSame(['https://example.com/feed' => 'News'], $feeds);
+    }
+
     /**
      * Test _get_title for all special feed IDs that return hardcoded strings.
      * These do not require a database connection.
