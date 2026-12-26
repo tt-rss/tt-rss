@@ -674,6 +674,44 @@ final class SanitizerTest extends TestCase {
         $this->assertStringContainsString('<p>After</p>', $result);
     }
 
+    public function test_removes_iframe_children(): void {
+        $_SESSION['hasSandbox'] = true;
+
+        $result = Sanitizer::sanitize('<p>Before</p><iframe src="https://example.com/">fallback'
+            . '<script>alert(1)</script><iframe src="https://example.org/"><p>nested</p></iframe></iframe>');
+
+        $this->assertEquals('<p>Before</p><div class="embed-responsive">'
+            . '<iframe src="https://example.com/" sandbox="allow-scripts"></iframe></div>', $result);
+    }
+
+    /**
+     * libxml has exceptions where it doesn't escape parts of HTML attribute values.
+     *
+     * Depending on the libxml version, '</iframe>' in the payload may end the iframe during parsing (making the
+     * img a real element, with its handler stripped), so only check that no img with a handler is output.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('unescaped_attribute_value_provider')]
+    public function test_escapes_markup_in_attribute_values(string $value): void {
+        $_SESSION['hasSandbox'] = true;
+
+        $in_iframe = Sanitizer::sanitize('<iframe src="https://example.com/"><p title="' . $value . '">t</p></iframe>');
+        $this->assertDoesNotMatchRegularExpression('/<img\b[^>]*\bonerror\b/i', $in_iframe);
+
+        $outside_iframe = Sanitizer::sanitize('<p title="' . $value . '">t</p>');
+        $this->assertDoesNotMatchRegularExpression('/<img\b[^>]*\bonerror\b/i', $outside_iframe);
+        $this->assertStringContainsString('&lt;img', $outside_iframe);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function unescaped_attribute_value_provider(): array {
+        return [
+            'comment' => ['<!--</iframe><img src=x onerror=alert(1)>-->'],
+            'entity-encoded comment' => ['&lt;!--&lt;/iframe&gt;&lt;img src=x onerror=alert(1)&gt;--&gt;'],
+            'comment re-formed by removal' => ['<!-<!----</iframe><img src=x onerror=alert(1)>-->'],
+            'script macro' => ['&{</iframe><img src=x onerror=alert(1)>}'],
+        ];
+    }
+
     // ──────────────────────────────────────────────────────────────────────
     // M. Mixed / Complex scenarios
     // ──────────────────────────────────────────────────────────────────────

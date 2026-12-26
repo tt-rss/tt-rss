@@ -9,6 +9,14 @@ class Sanitizer {
 		$disallowed_attributes = array_map(strtolower(...), $disallowed_attributes);
 
 		$xpath = new DOMXPath($doc);
+
+		// Browsers parse iframe content as raw text while libxml may parse it as elements, so markup that's harmless
+		// here could close the iframe early in the browser.  The content is never rendered, so drop it.
+		foreach ($xpath->query('//iframe') as $entry) {
+			while ($entry->firstChild)
+				$entry->removeChild($entry->firstChild);
+		}
+
 		$entries = $xpath->query('//*');
 
 		foreach ($entries as $entry) {
@@ -22,6 +30,7 @@ class Sanitizer {
 
 			if ($entry->hasAttributes()) {
 				$attrs_to_remove = [];
+				$attrs_to_update = [];
 
 				foreach ($entry->attributes as $attr) {
 					$attr_lower = strtolower($attr->nodeName);
@@ -31,11 +40,22 @@ class Sanitizer {
 							|| ($attr_lower == 'href' && str_starts_with(strtolower(mb_ereg_replace('^\s+', '', $attr->value)), 'javascript:'))
 							|| in_array($attr_lower, $disallowed_attributes)) {
 						$attrs_to_remove[] = $attr;
+						continue;
 					}
+
+					// libxml doesn't escape '<!-- ... -->' and '&{ ... }' within HTML attribute values.
+					// Break up the opening sequences (removing them could form new ones) so everything gets escaped.
+					$safe_value = str_replace(['<!--', '&{'], ['<! --', '& {'], $attr->value);
+
+					if ($safe_value !== $attr->value)
+						$attrs_to_update[$attr->nodeName] = $safe_value;
 				}
 
 				foreach ($attrs_to_remove as $attr)
 					$entry->removeAttributeNode($attr);
+
+				foreach ($attrs_to_update as $name => $value)
+					$entry->setAttribute($name, $value);
 			}
 		}
 
