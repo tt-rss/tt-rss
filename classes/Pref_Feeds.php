@@ -1173,13 +1173,16 @@ class Pref_Feeds extends Handler_Protected {
 			$sth = $pdo->prepare("DELETE FROM ttrss_feeds
 				WHERE id = ? AND owner_uid = ?");
 			$sth->execute([$id, $owner_uid]);
+			$feed_deleted = $sth->rowCount() > 0;
 
 			$pdo->commit();
 
-			$favicon_cache = DiskCache::instance('feed-icons');
+			if ($feed_deleted) {
+				$favicon_cache = DiskCache::instance('feed-icons');
 
-			if ($favicon_cache->exists((string)$id))
-				$favicon_cache->remove((string)$id);
+				if ($favicon_cache->exists((string)$id))
+					$favicon_cache->remove((string)$id);
+			}
 
 		} else {
 			Labels::remove(Labels::feed_to_label_id($id), $owner_uid);
