@@ -827,6 +827,8 @@ class RSSUtils {
 					$enclosures[] = $e;
 				}
 
+				$enclosures = self::dedupe_enclosures($enclosures);
+
 				$article = ["owner_uid" => $feed_obj->owner_uid, // read only
 					"guid" => $entry_guid, // read only
 					"guid_hashed" => $entry_guid_hashed, // read only
@@ -1342,6 +1344,80 @@ class RSSUtils {
 
 		Debug::log("update done.", Debug::LOG_VERBOSE);
 		return true;
+	}
+
+	/**
+	 * Remove duplicate enclosures by normalized URL.
+	 *
+	 * Feeds sometimes repeat the same media URL in different elements (e.g. RSS
+	 * <enclosure> and Media RSS <media:thumbnail>). When duplicates have different
+	 * MIME types, prefer a specific type over generic/unknown ones so that inline
+	 * images and audio players keep working, and preserve metadata missing from
+	 * the selected occurrence.
+	 *
+	 * @param array<int, FeedEnclosure> $enclosures
+	 * @return array<int, FeedEnclosure>
+	 */
+	static function dedupe_enclosures(array $enclosures): array {
+		$rv = [];
+		$seen = [];
+
+		foreach ($enclosures as $enc) {
+			$link = $enc->link;
+
+			if ($link === '') {
+				$rv[] = $enc;
+				continue;
+			}
+
+			if (!isset($seen[$link])) {
+				$seen[$link] = count($rv);
+				$rv[] = $enc;
+				continue;
+			}
+
+			$index = $seen[$link];
+
+			if (self::enclosure_type_priority($enc->type) > self::enclosure_type_priority($rv[$index]->type)) {
+				self::copy_missing_enclosure_fields($enc, $rv[$index]);
+				$rv[$index] = $enc;
+			} else {
+				self::copy_missing_enclosure_fields($rv[$index], $enc);
+			}
+		}
+
+		return $rv;
+	}
+
+	/**
+	 * Prefer specific MIME types over generic/unknown ones when deduplicating enclosures.
+	 */
+	private static function enclosure_type_priority(string $type): int {
+		$type = strtolower(trim(explode(';', $type, 2)[0]));
+
+		if ($type === '' || in_array($type, [
+			'application/octet-stream',
+			'application/x-octet-stream',
+			'binary/octet-stream',
+			'application/binary',
+			'application/unknown',
+			'unknown/unknown',
+		], true)) {
+			return 0;
+		}
+
+		if (str_ends_with($type, '/generic')) {
+			return 1;
+		}
+
+		return 2;
+	}
+
+	private static function copy_missing_enclosure_fields(FeedEnclosure $to, FeedEnclosure $from): void {
+		if ($to->title === '') $to->title = $from->title;
+		if ($to->length === '') $to->length = $from->length;
+		if ($to->width === '') $to->width = $from->width;
+		if ($to->height === '') $to->height = $from->height;
 	}
 
 	/**
