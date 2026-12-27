@@ -181,7 +181,7 @@ class UrlHelper {
 		// this isn't really necessary because filter_var(... FILTER_VALIDATE_URL) requires host and scheme
 		// as per https://php.watch/versions/7.3/filter-var-flag-deprecation but it might save time
 		if (empty($tokens['host'])) {
-			$error = 'no host name in URL';
+			$error = $tokens === false ? 'malformed URL' : 'no host name in URL';
 			return false;
 		}
 
@@ -233,7 +233,7 @@ class UrlHelper {
 			}
 
 			if (self::has_disallowed_ip($tokens, true)) {
-				$error = 'host could not be resolved, or is or resolves to a disallowed IP address';
+				$error = 'host could not be resolved or resolves to a disallowed IP address';
 				return false;
 			}
 		}

@@ -481,6 +481,25 @@ final class UrlHelperTest extends TestCase {
         $this->assertEquals('Requested URL failed extended validation: scheme is not http or https.', UrlHelper::$fetch_last_error);
     }
 
+    public function test_validate_sets_error(): void {
+        $cases = [
+            'http:///example.com' => 'malformed URL',
+            'http://ex ample.com' => 'malformed URL',
+            'not a url' => 'no host name in URL',
+            'ftp://example.com/feed' => 'scheme is not http or https',
+            'https://example.com:8080/feed' => 'port is not 80 or 443',
+            'https://127.0.0.1/feed' => 'host could not be resolved or resolves to a disallowed IP address',
+            'https://does-not-resolve.invalid/feed' => 'host could not be resolved or resolves to a disallowed IP address',
+        ];
+        foreach ($cases as $url => $expected) {
+            $this->assertFalse(UrlHelper::validate($url, true, $error), $url);
+            $this->assertEquals($expected, $error, $url);
+        }
+
+        $this->assertEquals('https://example.com', UrlHelper::validate('https://example.com', true, $error));
+        $this->assertNull($error);
+    }
+
     public function test_fetch_redirect_to_loopback_rejected(): void {
         $mock = new MockHandler();
         UrlHelper::$client = new Client([
@@ -490,7 +509,7 @@ final class UrlHelperTest extends TestCase {
         $mock->append(new Response(301, ['Location' => 'http://127.0.0.1']));
         $result = UrlHelper::fetch(['url' => 'https://example.com', 'followlocation' => true]);
         $this->assertFalse($result);
-        $this->assertMatchesRegularExpression('%failed extended validation%', UrlHelper::$fetch_last_error);
+        $this->assertStringContainsString('failed extended validation: host could not be resolved or resolves to a disallowed IP address.', UrlHelper::$fetch_last_error);
         $this->assertEquals('http://127.0.0.1', UrlHelper::$fetch_effective_url);
         $mock->reset();
     }
