@@ -881,6 +881,18 @@ final class SanitizerUnitTest extends TestCase {
 		$this->assertSame('<div title="kept">text</div>', trim((string) $result));
 	}
 
+	/** sanitize() rewrites URLs first, so this check has to be tested directly */
+	public function test_strip_harmful_tags_removes_javascript_href_with_leading_whitespace(): void {
+		foreach ([' ', "\t\n ", "\u{00A0}", "\u{3000}"] as $whitespace) {
+			$doc = new DOMDocument();
+			$doc->loadHTML('<?xml encoding="UTF-8"><a href="' . $whitespace . 'JavaScript:alert(1)">x</a>', LIBXML_NOERROR);
+
+			$result = (new ReflectionMethod(Sanitizer::class, 'strip_harmful_tags'))->invoke(null, $doc, ['html', 'body', 'a'], []);
+
+			$this->assertFalse($result->getElementsByTagName('a')->item(0)->hasAttribute('href'));
+		}
+	}
+
 	/** as if a plugin had allowed them */
 	public function test_strip_harmful_tags_empties_raw_text_elements(): void {
 		$doc = new DOMDocument();
