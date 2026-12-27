@@ -97,6 +97,33 @@ final class FeedsNestedCategoriesIntegrationTest extends DbTestCase {
         $this->assertArrayNotHasKey(12, $cats);
     }
 
+    public function test_cats_of_multiple_feeds(): void {
+        Db::pdo()->exec("UPDATE ttrss_feeds SET cat_id = NULL WHERE id = 2");
+
+        $cats = Feeds::_cats_of([1, 2, 4], 1);
+        sort($cats);
+        $this->assertSame([0, 1, 11], $cats);
+
+        // 1 is both a feed's own category and an ancestor of 11, it's only returned once
+        $cats = Feeds::_cats_of([1, 2, 4], 1, true);
+        sort($cats);
+        $this->assertSame([0, 1, 10, 11], $cats);
+
+        $this->assertSame([], Feeds::_cats_of([1, 2, 4], 2, true));
+    }
+
+    public function test_counters_get_conditional_multiple_categories(): void {
+        Db::pdo()->exec("UPDATE ttrss_feeds SET cat_id = 2 WHERE id = 1");
+
+        $cats = $this->cat_counters(Counters::get_conditional([1, 4]));
+
+        $this->assertSame(2, $cats[2]['counter']);
+        $this->assertSame(2, $cats[11]['counter']);
+        $this->assertSame(3, $cats[10]['counter']);
+        $this->assertSame(6, $cats[1]['counter']);
+        $this->assertArrayNotHasKey(12, $cats);
+    }
+
     public function test_counters_uncategorized(): void {
         Db::pdo()->exec("UPDATE ttrss_feeds SET cat_id = NULL WHERE id = 1");
 
@@ -119,6 +146,11 @@ final class FeedsNestedCategoriesIntegrationTest extends DbTestCase {
         $cats = $this->cat_counters(Counters::get_all());
 
         foreach ([1, 10, 11, 12] as $id)
+            $this->assertArrayHasKey($id, $cats, "category $id");
+
+        $cats = $this->cat_counters(Counters::get_conditional([3]));
+
+        foreach ([1, 10, 11] as $id)
             $this->assertArrayHasKey($id, $cats, "category $id");
 
         $this->assertGreaterThan(0, Feeds::_get_cat_children_unread(10, 1));
