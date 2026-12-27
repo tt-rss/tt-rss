@@ -469,6 +469,37 @@ final class UrlHelperTest extends TestCase {
 		$this->assertTrue(UrlHelper::has_disallowed_ip('http://169.254.169.254:8080/'));
 	}
 
+	public function testIsDisallowedIpBlocksCloudMetadataOutsideLinkLocal(): void {
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://100.100.100.200/latest/meta-data/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[fd00:ec2::254]/latest/meta-data/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[fd00:0ec2:0:0:0:0:0:0254]/'));
+
+		// the surrounding ranges are in legitimate use (e.g. by VPNs)
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://100.100.100.201/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[fd00:ec2::253]/'));
+	}
+
+	public function testIsDisallowedIpChecksIpv4EmbeddedInIpv6(): void {
+		// NAT64
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[64:ff9b::169.254.169.254]/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[64:ff9b::7f00:1]/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[64:ff9b::6464:64c8]/'));
+		// IPv4-compatible
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[::127.0.0.1]/'));
+		// 6to4
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[2002:7f00:1::]/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[2002:a9fe:a9fe::1]/'));
+
+		// embedded private addresses get the same treatment as plain ones
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[64:ff9b::10.0.0.1]/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[64:ff9b::10.0.0.1]:8080/'));
+
+		// IPv6-only hosts reach public IPv4 addresses via NAT64
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[64:ff9b::8.8.8.8]/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[2002:808:808::1]/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[2606:4700::1111]/'));
+	}
+
 	// ===== has_disallowed_ip() - RFC 1918 Private IP Tests =====
 
 	public function testIsDisallowedIpAllowsPrivateIP10OnStandardPorts(): void {

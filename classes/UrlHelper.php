@@ -439,6 +439,25 @@ class UrlHelper {
 				}
 			}
 
+			// Unwrap other IPv6 forms that embed an IPv4 address: NAT64 (64:ff9b::/96), IPv4-compatible (::/96), and 6to4 (2002::/16)
+			if ($bin !== false && strlen($bin) === 16) {
+				$embedded_ipv4 = match (true) {
+					str_starts_with($bin, "\x00\x64\xff\x9b" . str_repeat("\0", 8)),
+					str_starts_with($bin, str_repeat("\0", 12)) => substr($bin, 12),
+					str_starts_with($bin, "\x20\x02") => substr($bin, 2, 4),
+					default => null,
+				};
+
+				if ($embedded_ipv4 !== null) {
+					$bin = $embedded_ipv4;
+					$ip = inet_ntop($bin);
+				}
+			}
+
+			// Reject cloud metadata services outside of the link-local ranges (Alibaba, AWS over IPv6)
+			if (in_array($ip, ['100.100.100.200', 'fd00:ec2::254'], true))
+				return true;
+
 			// Reject loopback, link-local, and reserved ranges (127.0.0.0/8, 169.254.0.0/16, ::1, fe80::/10)
 			if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_RES_RANGE))
 				return true;
