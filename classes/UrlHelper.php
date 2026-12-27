@@ -157,6 +157,12 @@ class UrlHelper {
 
 				//$rel_parts['path'] = str_replace("/./", "/", $rel_parts['path']);
 				//$rel_parts['path'] = str_replace("//", "/", $rel_parts['path']);
+			} else {
+				// no path of its own ("#footnote" or "?page=2"), so it refers to the base document as per RFC 3986 section 5.2.2
+				$rel_parts['path'] = $base_parts['path'] ?? '';
+
+				if (!isset($rel_parts['query']) && isset($base_parts['query']))
+					$rel_parts['query'] = $base_parts['query'];
 			}
 
 			return self::validate(self::build_url($rel_parts));

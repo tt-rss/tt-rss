@@ -168,6 +168,19 @@ final class SanitizerUnitTest extends TestCase {
 		$this->assertStringContainsString('https://example.com/page.html', $result);
 	}
 
+	public function test_sanitize_links_to_parts_of_the_article(): void {
+		$html = '<a href="#fn:1">1</a> <a href="about.html">About</a>';
+		$site_url = 'https://example.com/blog/';
+
+		$result = Sanitizer::sanitize($html, false, null, $site_url, null, null, 'https://example.com/blog/2024/post.html');
+		$this->assertStringContainsString('href="https://example.com/blog/2024/post.html#fn:1"', $result);
+		$this->assertStringContainsString('href="https://example.com/blog/about.html"', $result);
+
+		// without the URL of the article
+		$result = Sanitizer::sanitize($html, false, null, $site_url);
+		$this->assertStringContainsString('href="https://example.com/blog/#fn:1"', $result);
+	}
+
 	public function test_sanitize_rewrites_relative_image_src(): void {
 		$input = '<img src="/image.jpg" alt="Test">';
 		$site_url = 'https://example.com';

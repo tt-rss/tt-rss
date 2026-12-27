@@ -264,6 +264,18 @@ final class FeedItemAtomTest extends TestCase {
   </entry>
 </feed>';
 
+    // as written by jekyll-feed
+    private const ATOM1_ITEM_CONTENT_WITH_FOOTNOTE = '<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Test</title>
+  <entry>
+    <title>Content With Footnote</title>
+    <link href="https://example.com/2024/01/post.html" rel="alternate"/>
+    <id>id-24</id>
+    <content type="html" xml:base="https://example.com/2024/01/post.html">&lt;p&gt;Text&lt;a href="#fn:1"&gt;1&lt;/a&gt;&lt;/p&gt;</content>
+  </entry>
+</feed>';
+
     private const ATOM1_ITEM_NO_CONTENT = '<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Test</title>
@@ -742,6 +754,15 @@ final class FeedItemAtomTest extends TestCase {
         $item = $items[0];
         $content = $item->get_content();
         $this->assertStringContainsString("https://cdn.example.com/images/photo.jpg", $content);
+    }
+
+    public function test_get_content_footnote_with_base(): void {
+        $parser = new FeedParser(self::ATOM1_ITEM_CONTENT_WITH_FOOTNOTE);
+        $this->assertTrue($parser->init());
+        $items = $parser->get_items();
+        /** @var \FeedItem_Atom $item */
+        $item = $items[0];
+        $this->assertStringContainsString('href="https://example.com/2024/01/post.html#fn:1"', $item->get_content());
     }
 
     // =========================================================================

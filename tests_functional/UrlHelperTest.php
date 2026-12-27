@@ -331,6 +331,18 @@ final class UrlHelperTest extends TestCase {
     // rewrite_relative (additional cases)
     // ------------------------------------------------------------------------
 
+    public function test_rewrite_relative_without_path(): void {
+        $base = 'https://example.com/blog/post.html?lang=en#top';
+
+        // the path of the base URL is kept (RFC 3986 section 5.2.2), its query only if there is no other one
+        $this->assertEquals('https://example.com/blog/post.html?lang=en#fn:1', UrlHelper::rewrite_relative($base, '#fn:1'));
+        $this->assertEquals('https://example.com/blog/post.html?page=2', UrlHelper::rewrite_relative($base, '?page=2'));
+        $this->assertEquals('https://example.com/blog/post.html?page=2#end', UrlHelper::rewrite_relative($base, '?page=2#end'));
+
+        $this->assertEquals('https://example.com:8080/blog/#fn:1', UrlHelper::rewrite_relative('https://example.com:8080/blog/', '#fn:1'));
+        $this->assertEquals('https://example.com#fn:1', UrlHelper::rewrite_relative('https://example.com', '#fn:1'));
+    }
+
     public function test_rewrite_relative_data_image_for_img(): void {
         $this->assertEquals(
             'data:image/png;base64,iVBORw0KGgo',
