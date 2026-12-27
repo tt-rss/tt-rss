@@ -788,4 +788,166 @@ final class RSSUtilsTest extends TestCase {
         $result = RSSUtils::eval_article_filters($filters, "Test article", "", "", "", []);
         $this->assertCount(0, $result);
     }
+
+    // ------------------------------------------------------------------------
+    // dedupe_enclosures() — deduplicate normalized enclosures by URL
+    // ------------------------------------------------------------------------
+
+    private function makeEnclosure(
+        string $link,
+        string $type = "",
+        string $title = "",
+        string $length = "",
+        string $width = "",
+        string $height = ""
+    ): FeedEnclosure {
+        $enc = new FeedEnclosure();
+        $enc->link = $link;
+        $enc->type = $type;
+        $enc->title = $title;
+        $enc->length = $length;
+        $enc->width = $width;
+        $enc->height = $height;
+        return $enc;
+    }
+
+    public function test_dedupe_enclosures_keeps_specific_type_over_generic(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/image.jpg", "image/jpeg"),
+            $this->makeEnclosure("https://example.com/image.jpg", "image/generic"),
+        ]);
+
+        $this->assertCount(1, $encs);
+        $this->assertEquals("image/jpeg", $encs[0]->type);
+    }
+
+    public function test_dedupe_enclosures_prefers_later_specific_image_type(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/image.png", "application/octet-stream"),
+            $this->makeEnclosure("https://example.com/image.png", "image/png"),
+        ]);
+
+        $this->assertCount(1, $encs);
+        $this->assertEquals("image/png", $encs[0]->type);
+    }
+
+    public function test_dedupe_enclosures_prefers_later_specific_audio_type(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/audio.mp3", "application/octet-stream"),
+            $this->makeEnclosure("https://example.com/audio.mp3", "audio/mpeg"),
+        ]);
+
+        $this->assertCount(1, $encs);
+        $this->assertEquals("audio/mpeg", $encs[0]->type);
+    }
+
+    public function test_dedupe_enclosures_prefers_generic_image_over_octet_stream(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/image.jpg", "application/octet-stream"),
+            $this->makeEnclosure("https://example.com/image.jpg", "image/generic"),
+        ]);
+
+        $this->assertCount(1, $encs);
+        $this->assertEquals("image/generic", $encs[0]->type);
+    }
+
+    public function test_dedupe_enclosures_ignores_mime_case_and_parameters(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/image.jpg", "APPLICATION/OCTET-STREAM; charset=binary"),
+            $this->makeEnclosure("https://example.com/image.jpg", "image/jpeg"),
+        ]);
+
+        $this->assertCount(1, $encs);
+        $this->assertEquals("image/jpeg", $encs[0]->type);
+    }
+
+    public function test_dedupe_enclosures_keeps_first_of_equal_priority(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/image.jpg", "image/jpeg"),
+            $this->makeEnclosure("https://example.com/image.jpg", "image/png"),
+        ]);
+
+        $this->assertCount(1, $encs);
+        $this->assertEquals("image/jpeg", $encs[0]->type);
+    }
+
+    public function test_dedupe_enclosures_preserves_first_occurrence_order(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/a.jpg", "image/jpeg"),
+            $this->makeEnclosure("https://example.com/b.jpg", "image/jpeg"),
+            $this->makeEnclosure("https://example.com/a.jpg", "image/generic"),
+            $this->makeEnclosure("https://example.com/c.jpg", "image/png"),
+        ]);
+
+        $this->assertCount(3, $encs);
+        $this->assertEquals("https://example.com/a.jpg", $encs[0]->link);
+        $this->assertEquals("image/jpeg", $encs[0]->type);
+        $this->assertEquals("https://example.com/b.jpg", $encs[1]->link);
+        $this->assertEquals("https://example.com/c.jpg", $encs[2]->link);
+    }
+
+    public function test_dedupe_enclosures_keeps_distinct_links(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/a.jpg", "image/jpeg"),
+            $this->makeEnclosure("https://example.com/b.jpg", "image/jpeg"),
+        ]);
+
+        $this->assertCount(2, $encs);
+        $this->assertEquals("https://example.com/a.jpg", $encs[0]->link);
+        $this->assertEquals("https://example.com/b.jpg", $encs[1]->link);
+    }
+
+    public function test_dedupe_enclosures_keeps_empty_links(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("", "image/jpeg"),
+            $this->makeEnclosure("", "image/png"),
+        ]);
+
+        $this->assertCount(2, $encs);
+    }
+
+    public function test_dedupe_enclosures_merges_missing_fields_when_replacing(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/image.png", "application/octet-stream", "Cover", "1234", "640", ""),
+            $this->makeEnclosure("https://example.com/image.png", "image/png", "", "", "", "480"),
+        ]);
+
+        $this->assertCount(1, $encs);
+        $this->assertEquals("image/png", $encs[0]->type);
+        $this->assertEquals("Cover", $encs[0]->title);
+        $this->assertEquals("1234", $encs[0]->length);
+        $this->assertEquals("640", $encs[0]->width);
+        $this->assertEquals("480", $encs[0]->height);
+    }
+
+    public function test_dedupe_enclosures_merges_missing_fields_into_kept_entry(): void {
+        $encs = RSSUtils::dedupe_enclosures([
+            $this->makeEnclosure("https://example.com/image.jpg", "image/jpeg", "Cover", "", ""),
+            $this->makeEnclosure("https://example.com/image.jpg", "image/generic", "", "999", "123", "456"),
+        ]);
+
+        $this->assertCount(1, $encs);
+        $this->assertEquals("image/jpeg", $encs[0]->type);
+        $this->assertEquals("Cover", $encs[0]->title);
+        $this->assertEquals("999", $encs[0]->length);
+        $this->assertEquals("123", $encs[0]->width);
+        $this->assertEquals("456", $encs[0]->height);
+    }
+
+    public function test_dedupe_enclosures_prioritizes_media_types_over_other_types(): void {
+        foreach ([
+            ["image/generic", "image/generic"],
+            ["audio/mpeg", "audio/mpeg"],
+            ["video/mp4", "video/mp4"],
+            ["video/generic", "video/generic"],
+        ] as [$mediaType, $expected]) {
+            $encs = RSSUtils::dedupe_enclosures([
+                $this->makeEnclosure("https://example.com/media", "application/pdf"),
+                $this->makeEnclosure("https://example.com/media", $mediaType),
+            ]);
+
+            $this->assertCount(1, $encs);
+            $this->assertEquals($expected, $encs[0]->type);
+        }
+    }
 }
