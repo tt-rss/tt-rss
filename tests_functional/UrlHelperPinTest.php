@@ -11,6 +11,8 @@ use Psr\Http\Message\RequestInterface;
 /** The connection has to go to the addresses that were checked. */
 final class UrlHelperPinTest extends TestCase {
 
+    private const DISALLOWED_HOST = 'host could not be resolved or resolves to a disallowed IP address';
+
     private string|false $testing;
     private string|false $proxy;
 
@@ -54,14 +56,14 @@ final class UrlHelperPinTest extends TestCase {
         return new Client(['handler' => $stack]);
     }
 
-    private function assertRefused(string $url): void {
+    private function assertRefused(string $url, string $reason): void {
         $client = $this->client(new Response(200));
 
         try {
             $client->request('GET', $url);
             $this->fail("not refused: $url");
         } catch (RequestException $e) {
-            $this->assertStringContainsString('extended validation', $e->getMessage());
+            $this->assertSame("URL failed extended validation: $reason.", $e->getMessage(), $url);
         }
         $this->assertSame([], $this->hops);
     }
@@ -86,8 +88,13 @@ final class UrlHelperPinTest extends TestCase {
         $this->seed('-a.test', '93.184.216.34');
         $this->seed('+a.test', '93.184.216.34');
 
-        foreach (['http://mixed.test/', 'http://meta.test/', 'http://a.test:8080/', 'http://127.0.0.1/', 'http://[::1]/', 'http://x.localhost/', 'http://-a.test/', 'http://+a.test/', 'http://0/'] as $url)
-            $this->assertRefused($url);
+        foreach (['http://mixed.test/', 'http://meta.test/', 'http://127.0.0.1/', 'http://[::1]/', 'http://x.localhost/', 'http://0/'] as $url)
+            $this->assertRefused($url, self::DISALLOWED_HOST);
+
+        foreach (['http://-a.test/', 'http://+a.test/'] as $url)
+            $this->assertRefused($url, 'host name starts with - or +');
+
+        $this->assertRefused('http://a.test:8080/', 'port is not 80 or 443');
     }
 
     public function test_redirect_to_a_refused_target(): void {
@@ -139,6 +146,6 @@ final class UrlHelperPinTest extends TestCase {
         (new ReflectionProperty(UrlHelper::class, 'using_curl'))->setValue(null, false);
         $this->client(new Response(200))->request('GET', 'http://a.test/');
         $this->assertSame([], $this->hops[0]);
-        $this->assertRefused('http://127.0.0.1/');
+        $this->assertRefused('http://127.0.0.1/', self::DISALLOWED_HOST);
     }
 }

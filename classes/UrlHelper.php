@@ -87,9 +87,17 @@ class UrlHelper {
 			$port = $uri->getPort() ?? ($uri->getScheme() === 'https' ? 443 : 80);
 			$ips = [];
 
-			// curl reads an entry for "-name" as the removal of the one for "name", and "+name" as an entry for "name" that expires
-			if ($host === '' || in_array($host[0], ['-', '+']) || !in_array($port, [80, 443]) || self::has_disallowed_ip(['host' => $host, 'port' => $port], true, $ips))
-				throw new GuzzleHttp\Exception\RequestException('URL failed extended validation.', $request);
+			$validation_error = match (true) {
+				$host === '' => 'no host name in URL',
+				// curl reads an entry for "-name" as the removal of the one for "name", and "+name" as an entry for "name" that expires
+				in_array($host[0], ['-', '+']) => 'host name starts with - or +',
+				!in_array($port, [80, 443]) => 'port is not 80 or 443',
+				self::has_disallowed_ip(['host' => $host, 'port' => $port], true, $ips) => 'host could not be resolved or resolves to a disallowed IP address',
+				default => null,
+			};
+
+			if ($validation_error !== null)
+				throw new GuzzleHttp\Exception\RequestException("URL failed extended validation: $validation_error.", $request);
 
 			if (self::using_curl()) {
 				// the key has to be the host as curl sees it in the URL, a trailing dot included
