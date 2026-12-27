@@ -40,7 +40,7 @@ class Sanitizer {
 							|| str_starts_with($attr_lower, 'data-')
 							// dojo.parser creates widgets from these, and functions from their other attributes
 							|| str_contains($attr_lower, 'dojo') || in_array($attr_lower, ['jsid', 'widgetid'])
-							|| ($attr_lower == 'href' && str_starts_with(strtolower(mb_ereg_replace('^\s+', '', $attr->value)), 'javascript:'))
+							|| ($attr_lower == 'href' && str_starts_with(strtolower(preg_replace('/^\s+/u', '', $attr->value)), 'javascript:'))
 							|| in_array($attr_lower, $disallowed_attributes)) {
 						$attrs_to_remove[] = $attr;
 						continue;

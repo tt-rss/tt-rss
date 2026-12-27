@@ -4,7 +4,7 @@ require_once __DIR__ . '/../lib/gettext/gettext.inc.php';
 /**
  * @todo look into making this behave closer to what SessionHandlerInterface intends
  */
-class Sessions implements \SessionHandlerInterface {
+class Sessions implements \SessionHandlerInterface, \SessionIdInterface, \SessionUpdateTimestampHandlerInterface {
 	private readonly int $session_expire;
 	private readonly string $session_name;
 
@@ -36,7 +36,7 @@ class Sessions implements \SessionHandlerInterface {
 		if (isset($_COOKIE[$this->session_name]) && $this->session_expire > 0) {
 			return setcookie($this->session_name,
 				$_COOKIE[$this->session_name],
-                ['expires' => time() + $this->session_expire, 'path' => ini_get('session.cookie_path'), 'domain' => ini_get('session.cookie_domain'), 'secure' => ini_get('session.cookie_secure'), 'httponly' => ini_get('session.cookie_httponly')]);
+                ['expires' => time() + $this->session_expire, 'path' => ini_get('session.cookie_path'), 'domain' => ini_get('session.cookie_domain'), 'secure' => ini_get('session.cookie_secure'), 'httponly' => ini_get('session.cookie_httponly'), 'samesite' => ini_get('session.cookie_samesite')]);
 		}
 		return false;
 	}
@@ -47,6 +47,17 @@ class Sessions implements \SessionHandlerInterface {
 
 	public function close(): bool {
 		return true;
+	}
+
+	public function create_sid(): string {
+		return session_create_id();
+	}
+
+	/**
+	 * Used by PHP to reject unknown session IDs if session.use_strict_mode is enabled (the default since PHP 8.6)
+	 */
+	public function validateId(string $id): bool {
+		return self::exists($id);
 	}
 
 	public static function exists(string $id): bool {
@@ -104,6 +115,14 @@ class Sessions implements \SessionHandlerInterface {
 
 		$sth = Db::pdo()->prepare('INSERT INTO ttrss_sessions (id, data, expire) VALUES (?, ?, ?)');
 		return $sth->execute([$id, $data, $expire]);
+	}
+
+	/**
+	 * Called instead of write() if session data hasn't changed and session.lazy_write is enabled (the default)
+	 */
+	public function updateTimestamp(string $id, string $data): bool {
+		$sth = Db::pdo()->prepare('UPDATE ttrss_sessions SET expire=? WHERE id=?');
+		return $sth->execute([time() + $this->session_expire, $id]);
 	}
 
 	public function destroy(string $id): bool {

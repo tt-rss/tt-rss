@@ -268,6 +268,46 @@ final class SessionsIntegrationTest extends DbTestCase {
         $this->assertTrue($result, 'destroy() should return true even for non-existent sessions');
     }
 
+    // ── validateId() / updateTimestamp() ──────────────────────────────────────
+
+    public function test_validate_id_accepts_only_existing_sessions(): void {
+        $sessions = new Sessions();
+        $id = 'validate-id-' . uniqid();
+
+        $this->assertFalse($sessions->validateId($id), 'validateId() should reject an unknown session ID');
+        $this->assertFalse($sessions::exists($id), 'validateId() should not create the session');
+
+        $sessions->write($id, 'data');
+        $this->assertTrue($sessions->validateId($id), 'validateId() should accept an existing session ID');
+    }
+
+    public function test_update_timestamp_extends_expiry_and_keeps_data(): void {
+        $sessions = new Sessions();
+        $id = 'update-timestamp-' . uniqid();
+
+        $sessions->write($id, 'data');
+        Db::pdo()->prepare('UPDATE ttrss_sessions SET expire = 1 WHERE id = ?')->execute([$id]);
+
+        $this->assertTrue($sessions->updateTimestamp($id, 'data'));
+
+        $sth = Db::pdo()->prepare('SELECT expire FROM ttrss_sessions WHERE id = ?');
+        $sth->execute([$id]);
+
+        $this->assertGreaterThan(time(), $sth->fetchColumn(), 'updateTimestamp() should extend the session');
+        $this->assertSame('data', $sessions->read($id));
+    }
+
+    public function test_update_timestamp_does_not_restore_destroyed_session(): void {
+        $sessions = new Sessions();
+        $id = 'update-timestamp-destroyed-' . uniqid();
+
+        $sessions->write($id, 'data');
+        $sessions->destroy($id);
+
+        $this->assertTrue($sessions->updateTimestamp($id, 'data'));
+        $this->assertFalse($sessions::exists($id), 'A destroyed session should stay destroyed');
+    }
+
     // ── Full lifecycle ────────────────────────────────────────────────────────
 
     public function test_full_session_lifecycle(): void {
