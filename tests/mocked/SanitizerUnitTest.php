@@ -860,4 +860,38 @@ final class SanitizerUnitTest extends TestCase {
 		$this->assertStringContainsString('<p>Before</p>', $result);
 		$this->assertStringContainsString('<p>After</p>', $result);
 	}
+
+	public function test_sanitize_removes_dojo_attributes(): void {
+		$result = Sanitizer::sanitize('<div dojoType="dijit.form.Button" data-dojo-type="dijit/form/Button" data-dojo-props="a: 1" ' .
+			'jsId="x" widgetId="y" dojoAttachEvent="onclick: z" ondojo="1" title="kept">text</div>');
+
+		$this->assertSame('<div title="kept">text</div>', trim((string) $result));
+	}
+
+	/** as if a plugin had allowed them */
+	public function test_strip_harmful_tags_empties_raw_text_elements(): void {
+		$doc = new DOMDocument();
+		$doc->loadHTML('<div><noscript><p title="</noscript><img src=x onerror=alert(1)>">x</p></noscript><textarea>y</textarea></div>', LIBXML_NOERROR);
+		$allowed = ['html', 'body', 'head', 'div', 'p', 'noscript', 'textarea'];
+
+		$result = (new ReflectionMethod(Sanitizer::class, 'strip_harmful_tags'))->invoke(null, $doc, $allowed, []);
+
+		$this->assertStringContainsString('<div><noscript></noscript><textarea></textarea></div>', $result->saveHTML());
+	}
+
+	/** libxml2 before 2.14 parses iframe content as markup and does not escape the attribute, so its </iframe> would end the frame in a browser */
+	public function test_sanitize_empties_iframes(): void {
+		$_SESSION['hasSandbox'] = true;
+
+		try {
+			$result = (string) Sanitizer::sanitize('<iframe src="https://example.com/"><p title="<!--</iframe><img src=x onerror=alert(1)>-->">x</p></iframe>');
+			$nested = (string) Sanitizer::sanitize('<iframe src="https://example.com/a"><iframe src="https://example.com/b">x</iframe></iframe>');
+		} finally {
+			unset($_SESSION['hasSandbox']);
+		}
+
+		$this->assertMatchesRegularExpression('%<iframe[^>]*></iframe>%', $result);
+		$this->assertStringNotContainsString('onerror', $result);
+		$this->assertMatchesRegularExpression('%<iframe[^>]*></iframe>%', $nested);
+	}
 }
