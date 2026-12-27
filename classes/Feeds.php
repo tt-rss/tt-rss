@@ -1867,7 +1867,7 @@ class Feeds extends Handler_Protected {
 
 	/**
 	 * @param array<int, int> $feeds
-	 * @return array<int, int>
+	 * @return array<int, int> unique IDs of the categories containing $feeds (Uncategorized as 0), plus all their ancestors if $with_parents
 	 */
 	static function _cats_of(array $feeds, int $owner_uid, bool $with_parents = false): array {
 		if (count($feeds) == 0)
@@ -1876,26 +1876,28 @@ class Feeds extends Handler_Protected {
 		$pdo = Db::pdo();
 
 		$feeds_qmarks = arr_qmarks($feeds);
+		$params = [$owner_uid, ...$feeds];
+		$parents_qpart = '';
 
-		$sth = $pdo->prepare("SELECT DISTINCT cat_id, fc.parent_cat FROM ttrss_feeds f LEFT JOIN ttrss_feed_categories fc
-				ON (fc.id = f.cat_id)
-				WHERE f.owner_uid = ? AND f.id IN ($feeds_qmarks)");
-		$sth->execute([$owner_uid, ...$feeds]);
-
-		$rv = [];
-
-		if ($row = $sth->fetch()) {
-			$cat_id = (int) $row['cat_id'];
-			$rv[] = $cat_id;
-
-			if ($with_parents && $row["parent_cat"]) {
-				array_push($rv, ...self::_get_parent_cats($cat_id, $owner_uid));
-			}
+		if ($with_parents) {
+			// UNION (not UNION ALL) also stops the recursion if categories form a cycle
+			$parents_qpart = "UNION
+					SELECT fc.parent_cat FROM ttrss_feed_categories fc
+						JOIN cats c ON (fc.id = c.id)
+						WHERE fc.owner_uid = ? AND fc.parent_cat IS NOT NULL";
+			$params[] = $owner_uid;
 		}
 
-		$rv = array_unique($rv);
+		$sth = $pdo->prepare("WITH RECURSIVE cats AS (
+					SELECT DISTINCT cat_id AS id FROM ttrss_feeds
+						WHERE owner_uid = ? AND id IN ($feeds_qmarks)
+				$parents_qpart
+				)
+				SELECT id FROM cats");
+		$sth->execute($params);
 
-		return $rv;
+		// uncategorized (NULL) becomes 0
+		return array_map(intval(...), $sth->fetchAll(PDO::FETCH_COLUMN));
 	}
 
 	// returns Uncategorized as 0
