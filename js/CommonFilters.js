@@ -196,7 +196,7 @@ const	Filters = {
 									<textarea dojoType="fox.form.ValidationTextArea"
 										required="true" id="filterDlg_regExp" ValidRegExp="true"
 										rows="4" style="font-size : 14px; width : 530px; word-break: break-all"
-										name="reg_exp">${rule.reg_exp}</textarea>
+										name="reg_exp">${App.escapeHtml(rule.reg_exp)}</textarea>
 
 									<div dojoType="dijit.Tooltip" id="filterDlg_regExp_tip" connectId="filterDlg_regExp" position="below"></div>
 

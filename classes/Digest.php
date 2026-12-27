@@ -153,15 +153,18 @@ class Digest
 				$article_labels_formatted = implode(", ", array_map(fn($a) => $a[1], $article_labels));
 			}
 
-			$tpl->setVariable('FEED_TITLE', $line["feed_title"]);
-			$tpl->setVariable('ARTICLE_TITLE', $line["title"]);
-			$tpl->setVariable('ARTICLE_LINK', $line["link"]);
+			// titles and content may already contain entities
+			$escape = static fn(string $text) => htmlspecialchars($text, double_encode: false);
+
+			$tpl->setVariable('FEED_TITLE', $escape($line["feed_title"]));
+			$tpl->setVariable('ARTICLE_TITLE', $escape($line["title"]));
+			$tpl->setVariable('ARTICLE_LINK', htmlspecialchars($line["link"]));
 			$tpl->setVariable('ARTICLE_UPDATED', $updated);
 			$tpl->setVariable('ARTICLE_EXCERPT',
-				truncate_string(strip_tags($line["content"]), 300));
+				$escape(truncate_string(strip_tags($line["content"]), 300)));
 //			$tpl->setVariable('ARTICLE_CONTENT',
 //				strip_tags($article_content));
-			$tpl->setVariable('ARTICLE_LABELS', $article_labels_formatted, true);
+			$tpl->setVariable('ARTICLE_LABELS', $escape($article_labels_formatted), true);
 
 			$tpl->addBlock('article');
 

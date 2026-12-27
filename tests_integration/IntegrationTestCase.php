@@ -13,14 +13,6 @@ abstract class IntegrationTestCase extends TestCase {
     protected string $sid = "";
     protected ?string $seedSqlPath = null;
 
-    public function __construct(?string $name = null) {
-        $this->api_url = getenv('API_URL');
-        $this->app_url = getenv('APP_URL');
-
-        $this->setUp();
-        $this->login();
-    }
-
     /**
      * Reset the database to a clean state and re-seed with synthetic test data.
      * Called before each test method to ensure test isolation.
@@ -30,8 +22,15 @@ abstract class IntegrationTestCase extends TestCase {
      * the test process and PHP dev server accessing the same tables concurrently.
      */
     protected function setUp() : void {
+        $this->api_url = getenv('API_URL') ?: '';
+        $this->app_url = getenv('APP_URL') ?: '';
+        if ($this->api_url === '' || $this->app_url === '') {
+            $this->fail('API_URL and APP_URL must be set for integration tests.');
+        }
+
         $this->waitForApiReady();
         $this->seedDatabase();
+        $this->login();
     }
 
     /**

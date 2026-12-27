@@ -35,8 +35,10 @@ final class UriRedactor
      * components, so credentials that URI normalization would rewrite, such
      * as raw control bytes or unencoded reserved characters, are still found
      * in text that embeds the URI exactly as given, for example transport
-     * error messages. A URI without "://" is treated as authority-form: a
-     * host and port with optional userinfo.
+     * error messages. A URI that does not start with a scheme and "://" is
+     * treated as authority-form, a host and port with optional userinfo, after
+     * any leading "//". One that starts with "?", "#", or a single "/" has no
+     * userinfo.
      *
      * A URI that does not parse has no trustworthy authority boundary, so
      * everything between any scheme and its last "@" is redacted as a safe-side
@@ -47,36 +49,85 @@ final class UriRedactor
      */
     public static function redactUserInfoInString(string $subject, string $uri): string
     {
-        if (\strpos($uri, '@') === false) {
+        $needle = self::needle($uri);
+
+        return $needle === null ? $subject : \str_replace($needle, '***@', $subject);
+    }
+
+    /**
+     * Redacts the userinfo of a stream filename wherever it appears in a
+     * subject string, including as PHP prints the filename in its own messages,
+     * where it is masked only up to the first "@".
+     *
+     * A filename carries userinfo when it starts with a scheme of two or more
+     * characters, "://", and a non-empty authority. Any other filename leaves
+     * the subject unchanged. This errs on the side of masking: a relative path
+     * that follows a scheme and "://" is read as an authority, a filename that
+     * does not parse is redacted from its scheme to its last "@", and the
+     * userinfo is replaced everywhere in the subject, not only in the authority.
+     * A URL nested in the filename of another wrapper, such as a "php://filter"
+     * resource, is not redacted.
+     *
+     * @param string $subject  Text that may embed the filename
+     * @param string $filename Filename whose userinfo is redacted in the text
+     */
+    public static function redactUserInfoInFilename(string $subject, string $filename): string
+    {
+        // PHP reads a one-letter scheme as a Windows drive letter.
+        if (\preg_match('%\A[A-Za-z0-9+.-]{2,}://[^/?#]%', $filename) === 0) {
             return $subject;
         }
 
-        $schemePosition = \strpos($uri, '://');
-        $remainder = $schemePosition === false ? $uri : \substr($uri, $schemePosition + 3);
+        $needle = self::needle($filename);
 
-        if (\parse_url($schemePosition === false ? 'http://'.$uri : $uri) === false) {
+        if ($needle === null) {
+            return $subject;
+        }
+
+        $at = (int) \strpos($needle, '@');
+
+        // PHP writes up to three dots over the userinfo before its first "@".
+        return \str_replace([$needle, \str_repeat('.', \min(3, $at)).\substr($needle, $at)], '***@', $subject);
+    }
+
+    /**
+     * Returns the userinfo of a raw URI string with its "@", or null.
+     */
+    private static function needle(string $uri): ?string
+    {
+        if (\strpos($uri, '@') === false) {
+            return null;
+        }
+
+        $schemePosition = \strpos($uri, '://');
+
+        // A scheme cannot contain '/', '?', or '#'.
+        if ($schemePosition !== false && \strcspn($uri, '/?#') < $schemePosition) {
+            $schemePosition = false;
+        }
+
+        if ($schemePosition !== false) {
+            $remainder = \substr($uri, $schemePosition + 3);
+        } elseif (\str_starts_with($uri, '//')) {
+            $remainder = \substr($uri, 2);
+        } elseif (\strcspn($uri, '/?#') === 0) {
+            return null;
+        } else {
+            $remainder = $uri;
+        }
+
+        if (\parse_url($schemePosition === false ? 'http://'.$remainder : $uri) === false) {
             // Raw '/', '?', or '#' separators may sit inside the credentials
             // of a URI that defeats parse_url(), so the redaction cannot stop
             // at the apparent authority.
             $atPosition = \strrpos($remainder, '@');
-
-            if ($atPosition === false || $atPosition === 0) {
-                return $subject;
-            }
-
-            return \str_replace(\substr($remainder, 0, $atPosition).'@', '***@', $subject);
+        } else {
+            $atPosition = \strrpos(\substr($remainder, 0, \strcspn($remainder, '/?#')), '@');
         }
 
-        $authority = \substr($remainder, 0, \strcspn($remainder, '/?#'));
-        $atPosition = \strrpos($authority, '@');
-
-        if ($atPosition === false || $atPosition === 0) {
-            // A parseable URI with '@' only past its authority, or with an
-            // empty userinfo, carries no credentials to redact.
-            return $subject;
-        }
-
-        return \str_replace(\substr($authority, 0, $atPosition).'@', '***@', $subject);
+        // An '@' only past the authority, or an empty userinfo, carries no
+        // credentials to redact.
+        return $atPosition === false || $atPosition === 0 ? null : \substr($remainder, 0, $atPosition).'@';
     }
 
     /**
@@ -121,7 +172,14 @@ final class UriRedactor
         string $uri
     ): string {
         try {
-            $uri = self::redactUserInfoInString($uri, $uri);
+            $needle = self::needle($uri);
+
+            if ($needle !== null && \strpbrk($needle, '?#') !== false) {
+                // The last '@' may sit in the query or fragment.
+                $uri = \substr($uri, 0, (int) \strpos($uri, $needle)).'***@';
+            } else {
+                $uri = self::redactUserInfoInString($uri, $uri);
+            }
 
             return DiagnosticValue::escape(\substr($uri, 0, \strcspn($uri, '?#')));
         } catch (\Throwable $e) {

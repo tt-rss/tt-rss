@@ -31,6 +31,7 @@ final class SessionsIntegrationTest extends DbTestCase {
     private function setValidAdminSession(): void {
         $_SESSION['uid'] = 1;
         $_SESSION['pwd_hash'] = 'SHA1:5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8';
+        $_SESSION['access_level'] = UserHelper::ACCESS_LEVEL_ADMIN;
     }
 
     /**
@@ -60,6 +61,7 @@ final class SessionsIntegrationTest extends DbTestCase {
 
         $_SESSION['uid'] = $uid;
         $_SESSION['pwd_hash'] = $pwdHash;
+        $_SESSION['access_level'] = UserHelper::ACCESS_LEVEL_DISABLED;
 
         return $uid;
     }

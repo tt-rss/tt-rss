@@ -11,6 +11,13 @@ final class FeedsTest extends TestCase {
         unset($_SESSION['uid']);
     }
 
+    public function test_titles_of_feeds_found_on_a_page_have_no_tags(): void {
+        $feeds = (new ReflectionMethod(Feeds::class, '_get_feeds_from_html'))->invoke(null, 'https://example.com/',
+            '<html><head><link rel="alternate" type="application/rss+xml" title="&lt;img src=x onerror=y&gt;News" href="/feed"></head></html>');
+
+        $this->assertSame(['https://example.com/feed' => 'News'], $feeds);
+    }
+
     /**
      * Test _get_title for all special feed IDs that return hardcoded strings.
      * These do not require a database connection.
@@ -63,5 +70,25 @@ final class FeedsTest extends TestCase {
             "some-string-id",
             Feeds::_get_title("some-string-id", $_SESSION['uid'])
         );
+    }
+
+    public function test_decrypt_feed_pass(): void {
+        Config::set(Config::ENCRYPTION_KEY, bin2hex(Crypt::generate_key()));
+
+        try {
+            $this->assertSame('secret', Feeds::decrypt_feed_pass(base64_encode(serialize(Crypt::encrypt_string('secret')))));
+            $this->assertSame('plain', Feeds::decrypt_feed_pass('plain'));
+
+            // serialized data which isn't an encrypted object is a plaintext password
+            foreach (['b:1;', serialize(new ArrayObject([]))] as $data)
+                $this->assertSame(base64_encode($data), Feeds::decrypt_feed_pass(base64_encode($data)));
+
+            // encrypted objects made up by the user
+            foreach (['unsupported', 'xchacha20poly1305_ietf'] as $algo)
+                foreach (['short', str_repeat('n', 24)] as $nonce)
+                    $this->assertSame('', Feeds::decrypt_feed_pass(base64_encode(serialize(['algo' => $algo, 'nonce' => $nonce, 'payload' => str_repeat('p', 40)]))));
+        } finally {
+            Config::set(Config::ENCRYPTION_KEY, '');
+        }
     }
 }

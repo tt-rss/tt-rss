@@ -88,7 +88,7 @@ final class Utils
         }
 
         foreach ($data as $k => $v) {
-            if (!in_array(self::asciiToLower((string) $k), $keys)) {
+            if (!in_array(self::asciiToLower((string) $k), $keys, true)) {
                 $result[$k] = $v;
             }
         }
@@ -570,8 +570,10 @@ final class Utils
      * components, so credentials that URI normalization would rewrite, such
      * as raw control bytes or unencoded reserved characters, are still found
      * in text that embeds the URI exactly as given, for example transport
-     * error messages. A URI without "://" is treated as authority-form: a
-     * host and port with optional userinfo.
+     * error messages. A URI that does not start with a scheme and "://" is
+     * treated as authority-form, a host and port with optional userinfo, after
+     * any leading "//". One that starts with "?", "#", or a single "/" has no
+     * userinfo.
      *
      * A URI that does not parse has no trustworthy authority boundary, so
      * everything between any scheme and its last "@" is redacted as a safe-side
@@ -798,18 +800,24 @@ final class Utils
             try {
                 return fopen($filename, $mode);
             } catch (\Throwable $e) {
-                $ex = new \RuntimeException(sprintf('Unable to open %s using mode %s: %s', DiagnosticValue::escape($filename), DiagnosticValue::escape($mode), $e->getMessage()), 0, $e);
+                $ex = $e;
             }
 
             return false;
         });
 
-        if ($ex === null && $scope->getError() !== null) {
-            $ex = new \RuntimeException(sprintf('Unable to open %s using mode %s: %s', DiagnosticValue::escape($filename), DiagnosticValue::escape($mode), DiagnosticValue::escape($scope->getError())));
+        $error = null;
+
+        if ($ex !== null) {
+            $error = UriRedactor::redactUserInfoInFilename($ex->getMessage(), $filename);
+        } elseif ($scope->getError() !== null) {
+            $error = DiagnosticValue::escape(UriRedactor::redactUserInfoInFilename($scope->getError(), $filename));
         }
 
-        if ($ex) {
-            throw $ex;
+        if ($error !== null) {
+            $redacted = UriRedactor::redactUserInfoInFilename($filename, $filename);
+
+            throw new \RuntimeException(sprintf('Unable to open %s using mode %s: %s', DiagnosticValue::escape($redacted), DiagnosticValue::escape($mode), $error), 0, $ex);
         }
 
         /** @var resource $handle */
@@ -888,8 +896,10 @@ final class Utils
      *
      * @throws \InvalidArgumentException
      */
-    public static function uriFor($uri): UriInterface
-    {
+    public static function uriFor(
+        #[\SensitiveParameter]
+        $uri
+    ): UriInterface {
         if ($uri instanceof UriInterface) {
             return $uri;
         }

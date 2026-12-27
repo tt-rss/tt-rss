@@ -46,6 +46,20 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
         $this->assertEmpty($query_error);
     }
 
+    /** the message is shown as HTML, and the search text can come from a link */
+    public function test_search_error_message_is_escaped(): void {
+        $query_error = Feeds::_get_headlines([
+            "feed" => Feeds::FEED_ALL,
+            "view_mode" => "all",
+            "owner_uid" => 1,
+            "search" => '@zz"z "<b>x</b>"',
+        ])[8];
+
+        $this->assertStringContainsString('&lt;b&gt;x&lt;/b&gt;', $query_error);
+        $this->assertStringNotContainsString('<b>', $query_error);
+        $this->assertStringNotContainsString('&amp;', $query_error);
+    }
+
     // ── Feed ID queries ──
 
     public function test_get_headlines_by_feed_id(): void {

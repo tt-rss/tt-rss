@@ -4,22 +4,21 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/latest/phpunit.xsd"
     bootstrap="tests_integration/bootstrap.php"
-    verbose="true">
+    cacheDirectory=".phpunit.cache">
     <testsuites>
         <testsuite name="integration">
             <directory>tests_integration</directory>
         </testsuite>
     </testsuites>
-    <coverage>
+    <source>
         <include>
             <directory suffix=".php">classes</directory>
             <directory suffix=".php">lib</directory>
         </include>
         <exclude>
-            <directory suffix=".php">classes/Plugin_*</directory>
             <directory suffix=".php">lib/gettext</directory>
         </exclude>
-    </coverage>
+    </source>
     <php>
         <const name="IS_TESTING" value="true"/>
         <const name="IS_INTEGRATION_TESTING" value="true"/>

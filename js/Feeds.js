@@ -267,8 +267,12 @@ const	Feeds = {
 
 		const hash = App.Hash.get();
 
-		if (hash.query)
-			this._search_query = {query: hash.query, search_language: hash.search_language};
+		if (hash.query) {
+			this._search_query = {
+				query: String(hash.query), // an array if the key is repeated
+				search_language: String(hash.search_language ?? "")
+			};
+		}
 
 		if (hash.f !== undefined) {
 			this.open({feed: parseInt(hash.f), is_cat: parseInt(hash.c)});
@@ -635,7 +639,7 @@ const	Feeds = {
 											<fieldset>
 												<input dojoType='dijit.form.ValidationTextBox' id='search_query'
 													style='font-size : 16px; width : 540px;'
-													placeHolder="${__("Search %s...").replace("%s", Feeds.getName(Feeds.getActive(), Feeds.activeIsCat()))}"
+													placeHolder="${__("Search %s...").replace("%s", App.escapeHtml(App.unescapeHtml(Feeds.getName(Feeds.getActive(), Feeds.activeIsCat()))))}"
 													name='query' type='search' value=''>
 											</fieldset>
 

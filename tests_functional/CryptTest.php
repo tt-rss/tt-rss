@@ -243,4 +243,36 @@ final class CryptTest extends TestCase {
         $this->assertSame('', $result, 'Invalid ciphertext should return empty string');
     }
 
+    public function test_decrypt_serialized_roundtrip(): void {
+        $this->setConfigParam('ENCRYPTION_KEY', bin2hex(Crypt::generate_key()));
+
+        $this->assertSame('hello world', Crypt::decrypt_serialized(serialize(Crypt::encrypt_string('hello world'))));
+    }
+
+    public function test_decrypt_serialized_takes_only_encrypted_objects(): void {
+        $this->setConfigParam('ENCRYPTION_KEY', bin2hex(Crypt::generate_key()));
+
+        foreach (['plain', 'b:0;', 'b:1;', serialize('text'), serialize(['algo' => 'x']), serialize(['algo' => 'x', 'nonce' => 1, 'payload' => 'x'])] as $data)
+            $this->assertNull(Crypt::decrypt_serialized($data), $data);
+    }
+
+    public function test_decrypt_serialized_creates_no_objects(): void {
+        $data = serialize(['algo' => 'x', 'nonce' => 'x', 'payload' => new CryptTestObject()]);
+
+        $this->assertNull(Crypt::decrypt_serialized($data));
+        $this->assertFalse(CryptTestObject::$woken_up);
+
+        // make sure that the test object would have noticed
+        unserialize($data);
+        $this->assertTrue(CryptTestObject::$woken_up);
+    }
+
+}
+
+final class CryptTestObject {
+    public static bool $woken_up = false;
+
+    public function __wakeup(): void {
+        self::$woken_up = true;
+    }
 }

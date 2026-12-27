@@ -119,7 +119,7 @@ define(["dojo/_base/declare", "dojo/dom-construct", "lib/CheckBoxTree", "dijit/f
 						<form onsubmit='return false'>
 
 						<section>
-							<input style='font-size : 16px; width : 550px; color : ${fg_color}; background : ${bg_color}; transition : background 0.1s linear'
+							<input style='font-size : 16px; width : 550px; color : ${App.escapeHtml(fg_color)}; background : ${App.escapeHtml(bg_color)}; transition : background 0.1s linear'
 								id='labelEdit_caption'
 								placeholder="${__("Caption")}"
 								name='caption'

@@ -10,11 +10,13 @@ class Sanitizer {
 
 		$xpath = new DOMXPath($doc);
 
-		// browsers read the content of these as raw text, libxml2 (iframe: before 2.14) as markup: anything left inside could close the element and leave it.
-		// All but iframe are not allowed below, unless a plugin allows them
-		foreach ($xpath->query('//iframe|//noembed|//noframes|//noscript|//plaintext|//script|//style|//template|//textarea|//title|//xmp') as $entry)
+		// Browsers parse the content of these as raw text (or keep it inert) while libxml may parse it as elements, so
+		// markup that's harmless here could close the element early in the browser.  Drop the content.
+		// Only iframe is allowed by default, but plugins can allow the others.
+		foreach ($xpath->query('//iframe|//noembed|//noframes|//noscript|//plaintext|//script|//style|//template|//textarea|//title|//xmp') as $entry) {
 			while ($entry->firstChild)
 				$entry->removeChild($entry->firstChild);
+		}
 
 		$entries = $xpath->query('//*');
 
@@ -29,6 +31,7 @@ class Sanitizer {
 
 			if ($entry->hasAttributes()) {
 				$attrs_to_remove = [];
+				$attrs_to_update = [];
 
 				foreach ($entry->attributes as $attr) {
 					$attr_lower = strtolower($attr->nodeName);
@@ -40,11 +43,22 @@ class Sanitizer {
 							|| ($attr_lower == 'href' && str_starts_with(strtolower(mb_ereg_replace('^\s+', '', $attr->value)), 'javascript:'))
 							|| in_array($attr_lower, $disallowed_attributes)) {
 						$attrs_to_remove[] = $attr;
+						continue;
 					}
+
+					// libxml doesn't escape '<!-- ... -->' and '&{ ... }' within HTML attribute values.
+					// Break up the opening sequences (removing them could form new ones) so everything gets escaped.
+					$safe_value = str_replace(['<!--', '&{'], ['<! --', '& {'], $attr->value);
+
+					if ($safe_value !== $attr->value)
+						$attrs_to_update[$attr->nodeName] = $safe_value;
 				}
 
 				foreach ($attrs_to_remove as $attr)
 					$entry->removeAttributeNode($attr);
+
+				foreach ($attrs_to_update as $name => $value)
+					$entry->setAttribute($name, $value);
 			}
 		}
 
@@ -227,6 +241,18 @@ class Sanitizer {
 			// drop 'src' if invalid and the element wasn't replaced (i.e. 'srcset' was acceptable)
 			if (!$src_valid)
 				$entry->removeAttribute('src');
+
+			// A source can load images via srcset alone; preserve children that the HTML parser may have nested inside it.
+			if ($entry->nodeName == 'source' && !$entry->hasAttribute('src') &&
+					(($owner && Prefs::get(Prefs::STRIP_IMAGES, $owner, $profile)) || $force_remove_images || ($_SESSION['bw_limit'] ?? false))) {
+				if ($entry->parentNode) {
+					while ($entry->firstChild)
+						$entry->parentNode->insertBefore($entry->firstChild, $entry);
+
+					$entry->parentNode->removeChild($entry);
+				}
+				continue;
+			}
 
 			if ($entry->nodeName == 'img') {
 				$entry->setAttribute('referrerpolicy', 'no-referrer');

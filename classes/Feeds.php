@@ -362,6 +362,9 @@ class Feeds extends Handler_Protected {
 								"uuid", "label_cache", "yyiw", "num_enclosures"] as $k)
 					unset($line[$k]);
 
+				// inserted as HTML by the frontend
+				$line['feed_title'] = clean($line['feed_title']);
+
 				$reply['content'][] = $line;
 			}
 		}
@@ -663,7 +666,7 @@ class Feeds extends Handler_Protected {
 		</script>
 
 			<div class="container">
-				<h1>Feed Debugger: <?= "$feed_id: " . static::_get_title($feed_id, $_SESSION['uid']) ?></h1>
+				<h1>Feed Debugger: <?= "$feed_id: " . htmlspecialchars(static::_get_title($feed_id, $_SESSION['uid']), double_encode: false) ?></h1>
 				<div class="content">
 					<form method="post" action="" dojoType="dijit.form.Form">
 						<?= \Controls\hidden_tag("op", "Feeds") ?>
@@ -1422,7 +1425,7 @@ class Feeds extends Handler_Protected {
 				// looks like tsquery syntax is invalid
 				$search_query_part = "false";
 
-				$query_error_override = T_sprintf("Incorrect search syntax: %s.", implode(" ", $search_words));
+				$query_error_override = T_sprintf("Incorrect search syntax: %s.", implode(" ", array_map(htmlspecialchars(...), $search_words)));
 			}
 
 			$search_query_part .= " AND ";
@@ -1932,7 +1935,7 @@ class Feeds extends Handler_Protected {
 		/** @var DOMElement|\Dom\HTMLElement|null $entry */
 		foreach ($entries as $entry) {
 			if ($entry->getAttribute('href') !== '') {
-				$title = $entry->getAttribute('title') ?: $entry->getAttribute('type');
+				$title = clean($entry->getAttribute('title')) ?: $entry->getAttribute('type');
 				$feedUrl = UrlHelper::rewrite_relative($baseUrl, $entry->getAttribute('href'));
 				$feedUrls[$feedUrl] = $title;
 			}
@@ -2310,7 +2313,7 @@ class Feeds extends Handler_Protected {
 						 * this trick once a full error processing will be implemented.
 						 */
 						$query_keywords[] = '( will generate an error )'; // Wrong SQL.
-						$search_words[] = sprintf(__('The date keyword "%s" was not recognized.'), htmlspecialchars($query_date));
+						$search_words[] = sprintf(__('The date keyword "%s" was not recognized.'), $query_date);
 						$valid_keyword_processed = true; // Fake: to obtain the warning.
 					}
 				}
@@ -2428,10 +2431,20 @@ class Feeds extends Handler_Protected {
 			$auth_pass_serialized = @base64_decode($auth_pass);
 
 			if ($auth_pass_serialized) {
-				$unserialized_data = @unserialize($auth_pass_serialized);
+				try {
+					$decrypted = Crypt::decrypt_serialized($auth_pass_serialized);
+				} catch (Throwable $e) {
+					// looks like an encrypted object but isn't a valid one, e.g. unknown algo or wrong nonce length
+					Logger::log(E_USER_WARNING, "Failed to decrypt a feed password: " . $e->getMessage());
+					return '';
+				}
 
-				if ($unserialized_data !== false)
-					return Crypt::decrypt_string($unserialized_data);
+				// blank passwords are never encrypted
+				if ($decrypted === '')
+					Logger::log(E_USER_WARNING, "Failed to decrypt a feed password: ENCRYPTION_KEY has changed or the data is damaged.");
+
+				if ($decrypted !== null)
+					return $decrypted;
 			}
 		}
 
