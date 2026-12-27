@@ -1390,7 +1390,8 @@ class RSSUtils {
 	}
 
 	/**
-	 * Prefer specific MIME types over generic/unknown ones when deduplicating enclosures.
+	 * Prioritize image/audio/video MIME types, preferring specific types over generic ones,
+	 * when deduplicating enclosures.
 	 */
 	private static function enclosure_type_priority(string $type): int {
 		$type = strtolower(trim(explode(';', $type, 2)[0]));
@@ -1406,11 +1407,11 @@ class RSSUtils {
 			return 0;
 		}
 
-		if (str_ends_with($type, '/generic')) {
-			return 1;
+		if (preg_match('#^(image|audio|video)/#', $type)) {
+			return str_ends_with($type, '/generic') ? 2 : 3;
 		}
 
-		return 2;
+		return 1;
 	}
 
 	private static function copy_missing_enclosure_fields(FeedEnclosure $to, FeedEnclosure $from): void {

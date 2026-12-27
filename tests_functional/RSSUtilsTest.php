@@ -933,4 +933,21 @@ final class RSSUtilsTest extends TestCase {
         $this->assertEquals("123", $encs[0]->width);
         $this->assertEquals("456", $encs[0]->height);
     }
+
+    public function test_dedupe_enclosures_prioritizes_media_types_over_other_types(): void {
+        foreach ([
+            ["image/generic", "image/generic"],
+            ["audio/mpeg", "audio/mpeg"],
+            ["video/mp4", "video/mp4"],
+            ["video/generic", "video/generic"],
+        ] as [$mediaType, $expected]) {
+            $encs = RSSUtils::dedupe_enclosures([
+                $this->makeEnclosure("https://example.com/media", "application/pdf"),
+                $this->makeEnclosure("https://example.com/media", $mediaType),
+            ]);
+
+            $this->assertCount(1, $encs);
+            $this->assertEquals($expected, $encs[0]->type);
+        }
+    }
 }
