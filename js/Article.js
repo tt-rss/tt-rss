@@ -4,6 +4,7 @@
 
 const Article = {
 	_scroll_reset_timeout: false,
+	_attachment_widgets: [],
 	getScoreClass: function (score) {
 		if (score > 500) {
 			return "score-high";
@@ -212,19 +213,29 @@ const Article = {
 			`
 	},
 	// article content comes from feeds and must never reach dojo.parser, which runs code found in attributes: only our own markup
-	// is parsed, with feed values escaped
+	// is parsed, with feed values escaped.  Returns the widgets created for the attachments.
 	setContent: function(container, hl) {
 		const enclosures = document.createElement("div");
 
 		enclosures.innerHTML = Article.renderEnclosures(hl.enclosures).trim();
-		dojo.parser.parse(enclosures);
+		const widgets = dojo.parser.parse(enclosures);
 
 		// "formatted" comes from plugins, which build it from feed values: not parsed either
 		container.innerHTML = (hl.content || "").trim() + (hl.enclosures.formatted || "");
 		container.append(...enclosures.childNodes);
+
+		return widgets;
 	},
 	render: function (article, hl) {
 		App.cleanupMemory("content-insert");
+
+		// setContent() parses the attachments outside of the content pane, so the pane doesn't destroy their widgets.
+		// They're tracked because plugins can replace the article's HTML, and destroyed after cleanupMemory() because
+		// it expects every widget still referenced in the HTML to be registered.
+		this._attachment_widgets.forEach((w) => {
+			if (!w._destroyed)
+				w.destroyRecursive();
+		});
 
 		dijit.byId("headlines-wrap-inner").addChild(
 			dijit.byId("content-insert"));
@@ -237,7 +248,7 @@ const Article = {
 		}
 
 		c.attr('content', article);
-		Article.setContent(c.domNode.querySelector(".post > .content"), hl);
+		this._attachment_widgets = Article.setContent(c.domNode.querySelector(".post > .content"), hl);
 
 		PluginHost.run(PluginHost.HOOK_ARTICLE_RENDERED, c.domNode);
 
