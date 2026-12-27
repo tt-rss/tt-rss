@@ -447,11 +447,16 @@ class UrlHelper {
 				}
 			}
 
-			// Unwrap other IPv6 forms that embed an IPv4 address: NAT64 (64:ff9b::/96), IPv4-compatible (::/96), and 6to4 (2002::/16)
 			if ($bin !== false && strlen($bin) === 16) {
+				// Reject the deprecated IPv4-compatible range (::/96), which also contains '::' and '::1'.
+				// The filter_var() check below isn't enough, as it only rejects these in dotted form (e.g. '::127.0.0.1')
+				// and inet_ntop() returns '::7f00:1' with musl (Alpine).
+				if (str_starts_with($bin, str_repeat("\0", 12)))
+					return true;
+
+				// Unwrap other IPv6 forms that embed an IPv4 address: NAT64 (64:ff9b::/96) and 6to4 (2002::/16)
 				$embedded_ipv4 = match (true) {
-					str_starts_with($bin, "\x00\x64\xff\x9b" . str_repeat("\0", 8)),
-					str_starts_with($bin, str_repeat("\0", 12)) => substr($bin, 12),
+					str_starts_with($bin, "\x00\x64\xff\x9b" . str_repeat("\0", 8)) => substr($bin, 12),
 					str_starts_with($bin, "\x20\x02") => substr($bin, 2, 4),
 					default => null,
 				};
@@ -462,8 +467,14 @@ class UrlHelper {
 				}
 			}
 
-			// Reject cloud metadata services outside of the link-local ranges (Alibaba, AWS over IPv6)
-			if (in_array($ip, ['100.100.100.200', 'fd00:ec2::254'], true))
+			// Reject cloud metadata services outside of the link-local ranges
+			if (in_array($ip, [
+				'100.100.100.200', // Alibaba Cloud
+				'fd00:ec2::254', // AWS
+				'fd00:c1::a9fe:a9fe', // Oracle Cloud
+				'fd20:ce::254', // Google Cloud
+				'fd00:42::42', // Scaleway
+			], true))
 				return true;
 
 			// Reject loopback, link-local, and reserved ranges (127.0.0.0/8, 169.254.0.0/16, ::1, fe80::/10)
