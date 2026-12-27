@@ -177,6 +177,20 @@ class Sanitizer {
 		foreach ($xpath->query('//comment()') as $entry)
 			$entry->parentNode->removeChild($entry);
 
+		// Relative URLs of media and frames would load from tt-rss instead of the site. Absolute URLs are left as they are.
+		/** @var DOMElement $entry */
+		foreach ($xpath->query('(//audio[@src]|//iframe[@src]|//track[@src]|//video[@src])') as $entry) {
+			$src = trim($entry->getAttribute('src'), "\x00..\x20"); // as browsers do
+			$src_parts = parse_url($src);
+
+			if ($src !== '' && is_array($src_parts) && !isset($src_parts['scheme']) && !isset($src_parts['host'])) {
+				$rewritten_url = UrlHelper::rewrite_relative($rewrite_base_url, $src, $entry->tagName, 'src');
+
+				if ($rewritten_url)
+					$entry->setAttribute('src', $rewritten_url);
+			}
+		}
+
 		$entries = $xpath->query('(//a[@href]|//img[@src|@srcset]|//source[@src|@srcset]|//video[@poster])');
 
 		/** @var DOMElement $entry */
