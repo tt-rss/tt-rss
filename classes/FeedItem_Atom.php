@@ -19,19 +19,19 @@ class FeedItem_Atom extends FeedItem_Common {
 		$updated = $this->elem->getElementsByTagName("updated")->item(0);
 
 		if ($updated) {
-			return strtotime($updated->nodeValue ?? '');
+			return $this->parse_date($updated->nodeValue ?? '');
 		}
 
 		$published = $this->elem->getElementsByTagName("published")->item(0);
 
 		if ($published) {
-			return strtotime($published->nodeValue ?? '');
+			return $this->parse_date($published->nodeValue ?? '');
 		}
 
 		$date = $this->xpath->query("dc:date", $this->elem)->item(0);
 
 		if ($date) {
-			return strtotime($date->nodeValue ?? '');
+			return $this->parse_date($date->nodeValue ?? '');
 		}
 
 		// consistent with strtotime failing to parse

@@ -778,6 +778,46 @@ final class FeedItemCommonTest extends TestCase {
     }
 
     // =========================================================================
+    // get_date()
+    // =========================================================================
+
+    private function assertDates(array $dates, string $format): void {
+        foreach ($dates as $date => $expected) {
+            $parser = new FeedParser(sprintf($format, $date));
+            $this->assertTrue($parser->init());
+            $timestamp = $parser->get_items()[0]->get_date();
+            $this->assertIsInt($timestamp, $date);
+            $this->assertEquals($expected, gmdate("Y-m-d H:i:s", $timestamp), $date);
+        }
+    }
+
+    public function test_rss_get_date_wrong_day_of_week(): void {
+        $this->assertDates([
+            "Wed, 09 December 2026 11:01:49 +0000" => "2026-12-09 11:01:49",
+            "Fri, 09 December 2026 11:01:49 +0000" => "2026-12-09 11:01:49",
+            "Mon,21 Dec 2026 10:00:00 GMT" => "2026-12-21 10:00:00",
+            "Fri,21 Dec 2026 10:00:00 GMT" => "2026-12-21 10:00:00",
+            "Thurs, 10 Feb 2024 04:38:38 -0400" => "2024-02-10 08:38:38",
+            "Thu Jun 09 23:40:09 MDT 2023" => "2023-06-10 05:40:09",
+            "Mon, 13 Oct 2025 24:00:00 GMT" => "2025-10-14 00:00:00",
+        ], '<rss version="2.0"><channel><item><pubDate>%s</pubDate></item></channel></rss>');
+    }
+
+    public function test_rss_get_date_ut_time_zone(): void {
+        $this->assertDates([
+            "Tue, 21 Jul 2026 00:00:00 UT" => "2026-07-21 00:00:00",
+            "Tue, 21 Jul 2026 00:00:00 UTC" => "2026-07-21 00:00:00",
+        ], '<rss version="2.0"><channel><item><pubDate>%s</pubDate></item></channel></rss>');
+    }
+
+    public function test_atom_get_date_wrong_day_of_week(): void {
+        $this->assertDates([
+            "2026-12-09T11:01:49Z" => "2026-12-09 11:01:49",
+            "Fri, 09 Dec 2026 11:01:49 GMT" => "2026-12-09 11:01:49",
+        ], '<feed xmlns="http://www.w3.org/2005/Atom"><entry><updated>%s</updated></entry></feed>');
+    }
+
+    // =========================================================================
     // get_categories() — via normalize_categories (common logic)
     // =========================================================================
 
