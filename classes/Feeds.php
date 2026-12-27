@@ -304,7 +304,7 @@ class Feeds extends Handler_Protected {
 					$line);
 
 				$line["content"] = Sanitizer::sanitize($line["content"],
-					$line['hide_images'], null, $line["site_url"], $highlight_words, $line["id"]);
+					$line['hide_images'], null, $line["site_url"], $highlight_words, $line["id"], $line["link"]);
 
 				if (!Prefs::get(Prefs::CDM_EXPANDED, $_SESSION['uid'], $profile)) {
 					$line["cdm_excerpt"] = "<span class='collapse'>

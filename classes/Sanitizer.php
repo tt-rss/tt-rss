@@ -150,10 +150,11 @@ class Sanitizer {
 
 	/**
 	 * @param array<int, string>|null $highlight_words Words to highlight in the HTML output.
+	 * @param string|null $article_url URL of the article, used for links to a part of it (e.g. "#footnote").
 	 *
 	 * @return false|string The HTML, or false if an error occurred.
 	 */
-	public static function sanitize(string $str, ?bool $force_remove_images = false, ?int $owner = null, ?string $site_url = null, ?array $highlight_words = null, ?int $article_id = null): false|string {
+	public static function sanitize(string $str, ?bool $force_remove_images = false, ?int $owner = null, ?string $site_url = null, ?array $highlight_words = null, ?int $article_id = null, ?string $article_url = null): false|string {
 		if (!$owner && isset($_SESSION["uid"]))
 			$owner = $_SESSION["uid"];
 
@@ -182,8 +183,13 @@ class Sanitizer {
 		foreach ($entries as $entry) {
 
 			if ($entry->hasAttribute('href')) {
+				$href = $entry->getAttribute('href');
+
+				// links to a part of the article (e.g. footnotes) should open the article instead of the site
+				$href_base_url = $article_url && str_starts_with($href, '#') ? $article_url : $rewrite_base_url;
+
 				$entry->setAttribute('href',
-					UrlHelper::rewrite_relative($rewrite_base_url, $entry->getAttribute('href'), $entry->tagName, "href"));
+					UrlHelper::rewrite_relative($href_base_url, $href, $entry->tagName, "href"));
 
 				$entry->setAttribute('rel', 'noopener noreferrer');
 				$entry->setAttribute('target', '_blank');

@@ -125,7 +125,7 @@ class Handler_Public extends Handler {
 				$tpl->setVariable('ARTICLE_EXCERPT', $line["content_preview"], true);
 
 				$content = Sanitizer::sanitize($line["content"], false, $owner_uid,
-					$feed_site_url, null, $line["id"]);
+					$feed_site_url, null, $line["id"], $line["link"]);
 
 				$content = DiskCache::rewrite_urls($content);
 
@@ -220,7 +220,7 @@ class Handler_Public extends Handler {
 					'id' => $line['link'],
 					'link' => $line['link'],
 					'title' => $line['title'],
-					'content' => Sanitizer::sanitize($line['content'], false, $owner_uid, $feed_site_url, null, $line['id']),
+					'content' => Sanitizer::sanitize($line['content'], false, $owner_uid, $feed_site_url, null, $line['id'], $line['link']),
 					'updated' => date('c', strtotime($line['updated'] ?? '')),
 					'source' => [
 						'link' => $line['site_url'] ?: Config::get_self_url(),

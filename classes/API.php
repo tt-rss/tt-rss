@@ -352,7 +352,7 @@ class API extends Handler {
 					$article['content'] = Sanitizer::sanitize(
 						$entry->content,
 						self::_param_to_bool($entry->hide_images),
-						null, $entry->site_url, null, $entry->id);
+						null, $entry->site_url, null, $entry->id, $entry->link);
 				} else {
 					$article['content'] = $entry->content;
 				}
@@ -788,7 +788,7 @@ class API extends Handler {
 							$headline_row["content"] = Sanitizer::sanitize(
 								$line["content"],
 								self::_param_to_bool($line['hide_images']),
-								null, $line["site_url"], null, $line["id"]);
+								null, $line["site_url"], null, $line["id"], $line["link"]);
 						} else {
 							$headline_row["content"] = $line["content"];
 						}
