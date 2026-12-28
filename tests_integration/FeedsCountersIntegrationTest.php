@@ -223,7 +223,7 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
         $this->assertEquals(8, $unread_total);
     }
 
-    // ── Counters::get_feeds (via get_conditional) ──
+    // ── Counters::get_conditional with feed_ids ──
 
     public function test_counters_get_feeds_returns_array(): void {
         $result = Counters::get_conditional([1, 2]);
@@ -356,7 +356,6 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
             $this->assertSame($total, $by_id[$id]['auxcounter'], "total of feed $id");
         }
 
-        // get_conditional() still queries feeds separately
         $feeds_of = function (array $counters): array {
             $feeds = array_column(array_filter($counters, fn ($entry) => isset($entry['ts'])), null, 'id');
             ksort($feeds);
@@ -366,7 +365,32 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
         $feeds = $feeds_of($all);
 
         $this->assertSame([1, 2, 4], array_keys($feeds));
+
+        foreach ($feeds as $id => $feed)
+            $this->assertSame(Feeds::_get_counters($id, false, true), $feed['counter'], "unread of feed $id");
+
         $this->assertSame($feeds_of(Counters::get_conditional([1, 2, 3, 4])), $feeds);
+    }
+
+    public function test_counters_get_conditional_only_limits_feeds_categories_and_labels(): void {
+        $all = Counters::get_all();
+        $result = Counters::get_conditional([4], [1]);
+
+        // everything returned is the same as in get_all()
+        foreach ($result as $entry)
+            $this->assertContains($entry, $all);
+
+        $label_feed_id = Labels::label_to_feed_id(1);
+
+        $this->assertEqualsCanonicalizing([
+            'global-unread', 'subscribed-feeds',
+            Feeds::FEED_ARCHIVED, Feeds::FEED_STARRED, Feeds::FEED_PUBLISHED, Feeds::FEED_FRESH, Feeds::FEED_ALL,
+            $label_feed_id, 4,
+        ], array_column(array_filter($result, fn ($entry) => !isset($entry['kind'])), 'id'));
+
+        // feed 4 is in category 2, labels and uncategorized (0) are always included
+        $this->assertEqualsCanonicalizing([Feeds::CATEGORY_LABELS, 0, 2],
+            array_column(array_filter($result, fn ($entry) => isset($entry['kind'])), 'id'));
     }
 
     // ── Counters::get_labels() ──
