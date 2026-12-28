@@ -380,6 +380,8 @@ final class UrlHelperTest extends TestCase {
 	public function testCanonicalizeIpv4LiteralNormalizesHexOctalAndDecimalForms(): void {
 		$this->assertSame('127.0.0.1', UrlHelper::canonicalize_ipv4_literal('0177.0.0.1'));
 		$this->assertSame('127.0.0.1', UrlHelper::canonicalize_ipv4_literal('0x7f.0.0.1'));
+		$this->assertSame('127.0.0.1', UrlHelper::canonicalize_ipv4_literal('127.0x.0X.1'));
+		$this->assertSame('0.0.0.0', UrlHelper::canonicalize_ipv4_literal('0x'));
 		$this->assertSame('127.0.0.1', UrlHelper::canonicalize_ipv4_literal('127.0.0.1'));
 		$this->assertNull(UrlHelper::canonicalize_ipv4_literal('0xgg.0.0.1'));
 		$this->assertNull(UrlHelper::canonicalize_ipv4_literal('1.2.3.4.5'));
@@ -391,6 +393,13 @@ final class UrlHelperTest extends TestCase {
 		$this->assertTrue(UrlHelper::has_disallowed_ip('http://localhost/path'));
 		$this->assertTrue(UrlHelper::has_disallowed_ip('https://localhost:8080/'));
 		$this->assertTrue(UrlHelper::has_disallowed_ip('http://LOCALHOST/'));
+	}
+
+	public function testIsDisallowedIpDetectsLocalhostSubdomains(): void {
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://foo.localhost/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('https://a.b.LOCALHOST.:443/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://mylocalhost/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://localhost.example.com/'));
 	}
 
 	public function testIsDisallowedIpDetects127Loopback(): void {
@@ -458,6 +467,44 @@ final class UrlHelperTest extends TestCase {
 		$this->assertTrue(UrlHelper::has_disallowed_ip('https://169.254.0.1/'));
 		$this->assertTrue(UrlHelper::has_disallowed_ip('http://169.254.169.254:80/'));
 		$this->assertTrue(UrlHelper::has_disallowed_ip('http://169.254.169.254:8080/'));
+	}
+
+	public function testIsDisallowedIpBlocksCloudMetadataOutsideLinkLocal(): void {
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://100.100.100.200/latest/meta-data/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[fd00:ec2::254]/latest/meta-data/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[fd00:0ec2:0:0:0:0:0:0254]/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[fd00:c1::a9fe:a9fe]/opc/v1/instance/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[fd20:ce::254]/computeMetadata/v1/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[fd00:42::42]/conf'));
+
+		// the surrounding ranges are in legitimate use (e.g. by VPNs)
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://100.100.100.201/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[fd00:ec2::253]/'));
+	}
+
+	public function testIsDisallowedIpChecksIpv4EmbeddedInIpv6(): void {
+		// NAT64
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[64:ff9b::169.254.169.254]/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[64:ff9b::7f00:1]/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[64:ff9b::6464:64c8]/'));
+		// 6to4
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[2002:7f00:1::]/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[2002:a9fe:a9fe::1]/'));
+
+		// embedded private addresses get the same treatment as plain ones
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[64:ff9b::10.0.0.1]/'));
+		$this->assertTrue(UrlHelper::has_disallowed_ip('http://[64:ff9b::10.0.0.1]:8080/'));
+
+		// IPv6-only hosts reach public IPv4 addresses via NAT64
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[64:ff9b::8.8.8.8]/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[2002:808:808::1]/'));
+		$this->assertFalse(UrlHelper::has_disallowed_ip('http://[2606:4700::1111]/'));
+	}
+
+	public function testIsDisallowedIpRejectsIpv4CompatibleIpv6(): void {
+		// deprecated, so refused regardless of the embedded address
+		foreach (['::127.0.0.1', '::7f00:1', '::10.0.0.1', '::8.8.8.8', '::808:808'] as $ip)
+			$this->assertTrue(UrlHelper::has_disallowed_ip("http://[$ip]/"), $ip);
 	}
 
 	// ===== has_disallowed_ip() - RFC 1918 Private IP Tests =====

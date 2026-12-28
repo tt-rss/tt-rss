@@ -95,6 +95,13 @@ final class SanitizerUnitTest extends TestCase {
 		$this->assertStringNotContainsString('srcdoc', $result);
 }
 
+	public function test_sanitize_drops_attributes_that_request_an_address(): void {
+		$result = (string) Sanitizer::sanitize('<table background="http://localhost/a"><tr><td background="http://localhost/b">x</td></tr></table>' .
+			'<a href="https://example.com/" ping="http://localhost/c">y</a><img src="https://example.com/z.png" attributionsrc="http://localhost/d">');
+
+		$this->assertStringNotContainsString('localhost', $result);
+	}
+
 	public function test_sanitize_adds_noopener_noreferrer_to_links(): void {
 		$input = '<a href="https://example.com">Link</a>';
 		$result = Sanitizer::sanitize($input);

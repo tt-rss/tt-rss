@@ -27,6 +27,12 @@ class UrlHelper {
 	private static ?bool $using_curl = null;
 
 	/**
+	 * host => [expiry timestamp, addresses to check, addresses to connect to], so that the check and the connection use one lookup
+	 * @var array<string, array{int, array<int, string>, array<int, string>}>
+	 */
+	public static array $resolved = [];
+
+	/**
 	 * Whether Guzzle will use a curl handler (indicating we can add curl options as needed).
 	 */
 	private static function using_curl(): bool {
@@ -53,13 +59,89 @@ class UrlHelper {
 
 	private static function get_client(): GuzzleHttp\ClientInterface {
 		if (self::$client == null) {
+			$stack = GuzzleHttp\HandlerStack::create();
+			$stack->push(self::pin_middleware(), 'pin_checked_addresses');
+
 			self::$client = new GuzzleHttp\Client([
+				'handler' => $stack,
 				GuzzleHttp\RequestOptions::COOKIES => false,
 				GuzzleHttp\RequestOptions::PROXY => Config::get(Config::HTTP_PROXY) ?: null,
 			]);
 		}
 
 		return self::$client;
+	}
+
+	/**
+	 * Checks the target of every request, redirects included, and makes curl connect to the checked addresses: with a lookup of its own
+	 * it could get another answer than the check did (DNS rebinding). Must be the innermost middleware, so that it runs once per hop.
+	 */
+	public static function pin_middleware(): callable {
+		return fn(callable $handler) => function(RequestInterface $request, array $options) use ($handler) {
+			// as in validate(): the tests fetch from loopback addresses
+			if (getenv('IS_INTEGRATION_TESTING'))
+				return $handler($request, $options);
+
+			$uri = $request->getUri();
+			$host = $uri->getHost();
+			$port = $uri->getPort() ?? ($uri->getScheme() === 'https' ? 443 : 80);
+			$ips = [];
+
+			$validation_error = match (true) {
+				$host === '' => 'no host name in URL',
+				// curl reads an entry for "-name" as the removal of the one for "name", and "+name" as an entry for "name" that expires
+				in_array($host[0], ['-', '+']) => 'host name starts with - or +',
+				!in_array($port, [80, 443]) => 'port is not 80 or 443',
+				self::has_disallowed_ip(['host' => $host, 'port' => $port], true, $ips) => 'host could not be resolved or resolves to a disallowed IP address',
+				default => null,
+			};
+
+			if ($validation_error !== null)
+				throw new GuzzleHttp\Exception\RequestException("URL failed extended validation: $validation_error.", $request);
+
+			if (self::using_curl()) {
+				// the key has to be the host as curl sees it in the URL, a trailing dot included
+				if ($ips)
+					$options['curl'][\CURLOPT_RESOLVE] = ["$host:$port:" . implode(',', $ips)];
+
+				// PHP 8.4+; behind a proxy curl would report the proxy's address
+				if (defined('CURLOPT_PREREQFUNCTION') && !self::proxy_configured())
+					$options['curl'][\CURLOPT_PREREQFUNCTION] = self::check_connected_address(...);
+			}
+
+			return $handler($request, $options);
+		};
+	}
+
+	/**
+	 * curl would ask the system, so an address from /etc/hosts or a local resolver replaces what public DNS says. Otherwise both lists
+	 * are used: the system one has no IPv6 addresses.
+	 *
+	 * @param array<int, string> $dns_ips
+	 * @param array<int, string> $sys_ips
+	 * @return array<int, string>
+	 */
+	public static function addresses_to_connect(array $dns_ips, array $sys_ips): array {
+		return array_values(array_map(strval(...), array_diff($sys_ips, $dns_ips) ? $sys_ips : array_unique([...$dns_ips, ...$sys_ips])));
+	}
+
+	/** CURLOPT_PREREQFUNCTION: refuse the address curl connected to, before the request is sent */
+	public static function check_connected_address(mixed $handle, string $ip, string $local_ip, int $port): int {
+		return filter_var($ip, FILTER_VALIDATE_IP) && !self::has_disallowed_ip(['host' => $ip, 'port' => $port])
+			? \CURL_PREREQFUNC_OK : \CURL_PREREQFUNC_ABORT;
+	}
+
+	/** whether Guzzle may use a proxy, which then resolves the host names itself */
+	private static function proxy_configured(): bool {
+		if (Config::get(Config::HTTP_PROXY))
+			return true;
+
+		foreach (['http_proxy', 'https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY'] as $name) {
+			if (getenv($name))
+				return true;
+		}
+
+		return false;
 	}
 
 	/**
@@ -258,7 +340,8 @@ class UrlHelper {
 	 */
 	static function canonicalize_ipv4_literal(string $host): ?string {
 		// Match 1 to 4 dot-separated octal, hex, or decimal integers
-		if (!preg_match('/^(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){0,3}$/i', $host))
+		// (browsers read a bare '0x' as 0)
+		if (!preg_match('/^(0x[0-9a-f]*|\d+)(\.(0x[0-9a-f]*|\d+)){0,3}$/i', $host))
 			return null;
 
 		$parts = explode('.', $host);
@@ -291,12 +374,13 @@ class UrlHelper {
 	 *
 	 * @param string|array{scheme?: string, host?: string, port?: int} $url_or_tokens URL or pre-parsed URL tokens array
 	 * @param bool $validate_resolved_ip whether to perform additional validation by resolving the host to an IP and validating that IP
+	 * @param array<int, string>|null $resolved_ips set to the addresses to connect to, all of them checked, if the host was resolved and is allowed
 	 * @return bool true if the URL should be rejected, false otherwise
 	 */
-	static function has_disallowed_ip(string|array $url_or_tokens, bool $validate_resolved_ip = false): bool {
+	static function has_disallowed_ip(string|array $url_or_tokens, bool $validate_resolved_ip = false, ?array &$resolved_ips = null): bool {
 		$tokens = is_array($url_or_tokens) ? $url_or_tokens : parse_url($url_or_tokens);
 
-		if (empty($tokens['host']))
+		if (($tokens['host'] ?? '') === '')
 			return false;
 
 		$host = trim(strtolower($tokens['host']), '[].');
@@ -306,13 +390,21 @@ class UrlHelper {
 		if ($host === '' || $host === 'localhost')
 			return true;
 
+		// RFC 6761: *.localhost names are loopback; curl resolves them to loopback itself, ignoring DNS
+		if (str_ends_with($host, '.localhost'))
+			return true;
+
 		// Collect IPs to evaluate-- literal IPs (canonicalizing octal/hex/IPv6) or those from DNS resolution
 		$ips = [];
+		$from_dns = false;
 
 		if (filter_var($host, FILTER_VALIDATE_IP)) {
 			$ips[] = $host;
 		} elseif (($canon_ipv4 = self::canonicalize_ipv4_literal($host)) !== null) {
 			$ips[] = $canon_ipv4;
+		} elseif ($validate_resolved_ip && (self::$resolved[$host][0] ?? 0) > time()) {
+			$ips = self::$resolved[$host][1];
+			$from_dns = true;
 		} elseif ($validate_resolved_ip) {
 			$records = dns_get_record($host, DNS_A | DNS_AAAA);
 
@@ -327,9 +419,18 @@ class UrlHelper {
 			}
 
 			// Also include OS resolver results (e.g. '/etc/hosts', local container hostnames)
+			$dns_ips = $ips;
 			$sys_ips = gethostbynamel($host);
 			if ($sys_ips !== false)
 				$ips = array_unique([...$ips, ...$sys_ips]);
+
+			if ($ips) {
+				if (count(self::$resolved) >= 1000)
+					self::$resolved = [];
+
+				self::$resolved[$host] = [time() + 30, array_map(strval(...), array_values($ips)), self::addresses_to_connect($dns_ips, $sys_ips ?: [])];
+				$from_dns = true;
+			}
 		}
 
 		// Fail if we need to validate IPs but couldn't determine any.
@@ -346,6 +447,36 @@ class UrlHelper {
 				}
 			}
 
+			if ($bin !== false && strlen($bin) === 16) {
+				// Reject the deprecated IPv4-compatible range (::/96), which also contains '::' and '::1'.
+				// The filter_var() check below isn't enough, as it only rejects these in dotted form (e.g. '::127.0.0.1')
+				// and inet_ntop() returns '::7f00:1' with musl (Alpine).
+				if (str_starts_with($bin, str_repeat("\0", 12)))
+					return true;
+
+				// Unwrap other IPv6 forms that embed an IPv4 address: NAT64 (64:ff9b::/96) and 6to4 (2002::/16)
+				$embedded_ipv4 = match (true) {
+					str_starts_with($bin, "\x00\x64\xff\x9b" . str_repeat("\0", 8)) => substr($bin, 12),
+					str_starts_with($bin, "\x20\x02") => substr($bin, 2, 4),
+					default => null,
+				};
+
+				if ($embedded_ipv4 !== null) {
+					$bin = $embedded_ipv4;
+					$ip = inet_ntop($bin);
+				}
+			}
+
+			// Reject cloud metadata services outside of the link-local ranges
+			if (in_array($ip, [
+				'100.100.100.200', // Alibaba Cloud
+				'fd00:ec2::254', // AWS
+				'fd00:c1::a9fe:a9fe', // Oracle Cloud
+				'fd20:ce::254', // Google Cloud
+				'fd00:42::42', // Scaleway
+			], true))
+				return true;
+
 			// Reject loopback, link-local, and reserved ranges (127.0.0.0/8, 169.254.0.0/16, ::1, fe80::/10)
 			if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_RES_RANGE))
 				return true;
@@ -358,6 +489,9 @@ class UrlHelper {
 			if (!$is_standard_port && !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE))
 				return true;
 		}
+
+		if ($from_dns)
+			$resolved_ips = self::$resolved[$host][2];
 
 		return false;
 	}
