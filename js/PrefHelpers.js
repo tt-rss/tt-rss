@@ -519,9 +519,9 @@ const	Helpers = {
 										container.innerHTML = `
 											<li>
 												<h3 style="margin-top: 0">${plugin}</h3>
-												<div class='text-error'>${reply.result}</div>
-												${reply.stderr ? `<pre class="small text-error pre-wrap">${reply.stderr}</pre>` : ''}
-												${reply.stdout ? `<pre class="small text-success pre-wrap">${reply.stdout}</pre>` : ''}
+												<div class='text-error'>${App.escapeHtml(reply.result)}</div>
+												${reply.stderr ? `<pre class="small text-error pre-wrap">${App.escapeHtml(reply.stderr)}</pre>` : ''}
+												${reply.stdout ? `<pre class="small text-success pre-wrap">${App.escapeHtml(reply.stdout)}</pre>` : ''}
 												<p class="small">
 													${App.FormFields.icon("error_outline") + " " + __("Exited with RC: %d").replace("%d", reply.git_status)}
 												</p>
@@ -671,8 +671,8 @@ const	Helpers = {
 								`
 								<li>
 									<h3>${p.plugin}</h3>
-									${p.rv.stderr ? `<pre class="small text-error pre-wrap">${p.rv.stderr}</pre>` : ''}
-									${p.rv.stdout ? `<pre class="small text-success pre-wrap">${p.rv.stdout}</pre>` : ''}
+									${p.rv.stderr ? `<pre class="small text-error pre-wrap">${App.escapeHtml(p.rv.stderr)}</pre>` : ''}
+									${p.rv.stdout ? `<pre class="small text-success pre-wrap">${App.escapeHtml(p.rv.stdout)}</pre>` : ''}
 									<div class="small">
 										${p.rv.git_status ? App.FormFields.icon("error_outline") + " " + __("Exited with RC: %d").replace("%d", p.rv.git_status) :
 											App.FormFields.icon("check") + " " + __("Update done.")}
@@ -735,8 +735,8 @@ const	Helpers = {
 										container.innerHTML +=
 										`
 										<li><h3>${p.plugin}</h3>
-											${p.rv.stderr ? `<pre class="small text-error pre-wrap">${p.rv.stderr}</pre>` : ''}
-											${p.rv.stdout ? `<pre class="small text-success pre-wrap">${p.rv.stdout}</pre>` : ''}
+											${p.rv.stderr ? `<pre class="small text-error pre-wrap">${App.escapeHtml(p.rv.stderr)}</pre>` : ''}
+											${p.rv.stdout ? `<pre class="small text-success pre-wrap">${App.escapeHtml(p.rv.stdout)}</pre>` : ''}
 											<div class="small">
 												${p.rv.git_status ? App.FormFields.icon("error_outline") + " " + __("Exited with RC: %d").replace("%d", p.rv.git_status) :
 													App.FormFields.icon("check") + " " + __("Ready to update")}
