@@ -1322,15 +1322,14 @@ class Feeds extends Handler_Protected {
 
 		$pdo = Db::pdo();
 
-		$sth = $pdo->prepare("SELECT SUM(CASE WHEN unread THEN 1 ELSE 0 END) AS count
+		$sth = $pdo->prepare("SELECT COUNT(int_id) AS count
 			FROM ttrss_user_entries ue
-			WHERE ue.owner_uid = ?");
+			WHERE ue.unread = true AND ue.owner_uid = ?");
 
 		$sth->execute([$user_id]);
 		$row = $sth->fetch();
 
-		// Handle 'SUM()' returning null if there are no articles/results (e.g. admin user with no feeds)
-		return $row["count"] ?? 0;
+		return $row["count"];
 	}
 
 	static function _get_cat_title(int $cat_id, int $owner_uid): string {
