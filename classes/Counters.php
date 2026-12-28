@@ -2,11 +2,20 @@
 class Counters {
 
 	/**
-	 * Returns all counters, mostly derived from the per-feed totals of a single query.
-	 *
 	 * @return array<int, array<string, int|string>>
 	 */
 	static function get_all(): array {
+		return self::get_conditional();
+	}
+
+	/**
+	 * Returns counters, mostly derived from the per-feed totals of a single query.
+	 *
+	 * @param array<int>|null $feed_ids feeds to return along with their categories, null for all
+	 * @param array<int>|null $label_ids labels to return, null for all
+	 * @return array<int, array<string, int|string>>
+	 */
+	static function get_conditional(?array $feed_ids = null, ?array $label_ids = null): array {
 		$stats = self::get_stats_by_feed();
 
 		$feeds = ORM::for_table('ttrss_feeds')
@@ -27,7 +36,8 @@ class Counters {
 
 			['unread' => $unread, 'marked' => $marked, 'published' => $published] = $stats[$feed->id];
 
-			$feed_counters[] = self::format_feed($feed, $unread, $marked, $published);
+			if ($feed_ids === null || in_array($feed->id, $feed_ids))
+				$feed_counters[] = self::format_feed($feed, $unread, $marked, $published);
 
 			/* uncategorized (cat_id IS NULL) ends up under 0 */
 			$cat_id = (int) $feed->cat_id;
@@ -39,6 +49,7 @@ class Counters {
 			];
 		}
 
+		$cat_ids = $feed_ids === null ? null : Feeds::_cats_of($feed_ids, $_SESSION['uid'], true);
 		$global_unread = array_sum(array_column($stats, 'unread'));
 
 		/* virtual feed id => [counter, auxcounter], FEED_FRESH is left for get_virt() to query */
@@ -61,14 +72,14 @@ class Counters {
 		return [
 			...self::get_global($global_unread),
 			...self::get_virt($virt_counters),
-			...self::get_labels(),
+			...self::get_labels($label_ids),
 			...$feed_counters,
-			...self::get_cats(null, $direct_cat_counters),
+			...self::get_cats($cat_ids, $direct_cat_counters),
 		];
 	}
 
 	/**
-	 * Counts all of the user's articles in a single pass, so get_all() doesn't have to scan them once per counter.
+	 * Counts all of the user's articles in a single pass, so they don't have to be scanned once per counter.
 	 *
 	 * @return array<int, array{unread: int, marked: int, marked_unread: int, published: int, published_unread: int, total: int}>
 	 *   keyed by feed id, archived articles (feed_id IS NULL) are under Feeds::FEED_ARCHIVED
@@ -101,21 +112,6 @@ class Counters {
 		}
 
 		return $stats;
-	}
-
-	/**
-	 * @param array<int>|null $feed_ids
-	 * @param array<int>|null $label_ids
-	 * @return array<int, array<string, int|string>>
-	 */
-	static function get_conditional(?array $feed_ids = null, ?array $label_ids = null): array {
-		return [
-			...self::get_global(),
-			...self::get_virt(),
-			...self::get_labels($label_ids),
-			...self::get_feeds($feed_ids),
-			...self::get_cats(is_array($feed_ids) ? Feeds::_cats_of($feed_ids, $_SESSION["uid"], true) : null)
-		];
 	}
 
 	/**
@@ -152,14 +148,14 @@ class Counters {
 	}
 
 	/**
-	 * Loads the category tree and per-category counters once and sums them in PHP,
+	 * Loads the category tree once and sums the counters in PHP,
 	 * so the number of queries doesn't grow with category nesting depth.
 	 *
 	 * @param array<int>|null $cat_ids
-	 * @param array<int, array{int, int, int}>|null $direct_cat_counters category id => [unread, marked, published] of feeds directly in it, queried if null
+	 * @param array<int, array{int, int, int}> $direct_cat_counters category id => [unread, marked, published] of feeds directly in it
 	 * @return array<int, array{id: int, kind: 'cat', counter: int, markedcounter?: int, publishedcounter?: int}>
 	 */
-	private static function get_cats(?array $cat_ids = null, ?array $direct_cat_counters = null): array {
+	private static function get_cats(?array $cat_ids, array $direct_cat_counters): array {
 		if (is_array($cat_ids) && count($cat_ids) == 0)
 			return [];
 
@@ -193,8 +189,6 @@ class Counters {
 		$wanted_cat_ids = is_array($cat_ids) ?
 			array_values(array_intersect($all_cat_ids, array_map(intval(...), $cat_ids))) : $all_cat_ids;
 
-		$direct_cat_counters ??= self::get_direct_cat_counters($owner_uid, is_array($cat_ids) ? $wanted_cat_ids : null, $children);
-
 		$totals = [];
 		$visiting = [];
 
@@ -212,56 +206,6 @@ class Counters {
 		}
 
 		return $ret;
-	}
-
-	/**
-	 * Counts articles of feeds directly in each category, i.e. without its subcategories.
-	 *
-	 * @param array<int>|null $cat_ids only count feeds in these categories and their descendants (and uncategorized feeds), null for all
-	 * @param array<int, array<int>> $children parent category id => child category ids
-	 * @return array<int, array{int, int, int}> category id => [unread, marked, published] of feeds directly in it
-	 */
-	private static function get_direct_cat_counters(int $owner_uid, ?array $cat_ids, array $children): array {
-		$cat_filter_qpart = "";
-		$counted_cat_ids = [];
-
-		if (is_array($cat_ids)) {
-			/* add all descendants, their counters are needed for the totals */
-			$pending = $cat_ids;
-
-			while (($id = array_pop($pending)) !== null) {
-				if (isset($counted_cat_ids[$id]))
-					continue;
-
-				$counted_cat_ids[$id] = true;
-				array_push($pending, ...($children[$id] ?? []));
-			}
-
-			$cat_filter_qpart = count($counted_cat_ids) > 0 ?
-				"AND (f.cat_id IS NULL OR f.cat_id IN (" . arr_qmarks(array_keys($counted_cat_ids)) . "))" :
-				"AND f.cat_id IS NULL";
-		}
-
-		$sth = Db::pdo()->prepare("SELECT f.cat_id,
-				SUM(CASE WHEN unread THEN 1 ELSE 0 END) AS count,
-				SUM(CASE WHEN marked THEN 1 ELSE 0 END) AS count_marked,
-				SUM(CASE WHEN published THEN 1 ELSE 0 END) AS count_published
-			FROM ttrss_feeds f
-				JOIN ttrss_user_entries ue ON (ue.feed_id = f.id)
-			WHERE ue.owner_uid = ? $cat_filter_qpart
-			GROUP BY f.cat_id");
-
-		$sth->execute([$owner_uid, ...array_keys($counted_cat_ids)]);
-
-		/* uncategorized (cat_id IS NULL) ends up under 0 */
-
-		$direct_cat_counters = [];
-
-		while ($line = $sth->fetch()) {
-			$direct_cat_counters[(int) $line['cat_id']] = [(int) $line['count'], (int) $line['count_marked'], (int) $line['count_published']];
-		}
-
-		return $direct_cat_counters;
 	}
 
 	/**
@@ -283,45 +227,12 @@ class Counters {
 	}
 
 	/**
-	 * @param array<int>|null $feed_ids
-	 * @return array<int, array{id: int, title: string, error: string, updated: string, counter: int, markedcounter: int, publishedcounter: int, ts: int}>
-	 */
-	private static function get_feeds(?array $feed_ids = null): array {
-		$ret = [];
-
-		if (is_array($feed_ids) && count($feed_ids) === 0)
-			return $ret;
-
-		$feeds = ORM::for_table('ttrss_feeds')
-			->table_alias('f')
-			->select_many('f.id', 'f.title', 'f.last_error')
-			->select_many_expr([
-				'count' => 'SUM(CASE WHEN ue.unread THEN 1 ELSE 0 END)',
-				'count_marked' => 'SUM(CASE WHEN ue.marked THEN 1 ELSE 0 END)',
-				'count_published' => 'SUM(CASE WHEN ue.published THEN 1 ELSE 0 END)',
-				'last_updated' => 'SUBSTRING_FOR_DATE(f.last_updated,1,19)',
-			])
-			->join('ttrss_user_entries', [ 'ue.feed_id', '=', 'f.id'], 'ue')
-			->where('ue.owner_uid', $_SESSION['uid'])
-			->group_by('f.id');
-
-		if (is_array($feed_ids))
-			$feeds->where_in('f.id', $feed_ids);
-
-		foreach ($feeds->find_many() as $feed) {
-			$ret[] = self::format_feed($feed, (int) $feed->count, (int) $feed->count_marked, (int) $feed->count_published);
-		}
-
-		return $ret;
-	}
-
-	/**
-	 * @param int|null $unread global unread count, queried if null
+	 * @param int $unread global unread count
 	 * @return array<int, array{id: string, counter: int}>
 	 */
-	private static function get_global(?int $unread = null): array {
+	private static function get_global(int $unread): array {
 		return [
-			['id' => 'global-unread', 'counter' => $unread ?? Feeds::_get_global_unread()],
+			['id' => 'global-unread', 'counter' => $unread],
 			['id' => 'subscribed-feeds', 'counter' => ORM::for_table('ttrss_feeds')->where('owner_uid', $_SESSION['uid'])->count()],
 		];
 	}
@@ -330,7 +241,7 @@ class Counters {
 	 * @param array<int, array{int, int}> $known virtual feed id => [counter, auxcounter], any others are queried
 	 * @return array<int, array{id: int, counter: int, auxcounter: int, markedcounter?: int, publishedcounter?: int}>
 	 */
-	private static function get_virt(array $known = []): array {
+	private static function get_virt(array $known): array {
 		$ret = [];
 
 		foreach ([Feeds::FEED_ARCHIVED, Feeds::FEED_STARRED, Feeds::FEED_PUBLISHED,
@@ -340,11 +251,7 @@ class Counters {
 				[$count, $auxctr] = $known[$feed_id];
 			} else {
 				$count = Feeds::_get_counters($feed_id, false, true);
-
-				if (in_array($feed_id, [Feeds::FEED_ARCHIVED, Feeds::FEED_STARRED, Feeds::FEED_PUBLISHED]))
-					$auxctr = Feeds::_get_counters($feed_id, false);
-				else
-					$auxctr = 0;
+				$auxctr = 0;
 			}
 
 			$cv = [
