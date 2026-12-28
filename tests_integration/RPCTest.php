@@ -14,7 +14,7 @@ final class RPCTest extends DbTestCase {
         $rpc = new RPC($request);
 
         ob_start();
-        $rpc->$method();
+        $rpc->{$method}();
         $output = ob_get_clean();
 
         return $output;

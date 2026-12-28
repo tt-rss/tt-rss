@@ -109,7 +109,7 @@ abstract class HandlerTestCase extends DbTestCase {
 
         // Invoke the Handler
         $router = new $handlerClass($request);
-        $router->$method();
+        $router->{$method}();
 
         $rawBody = ob_get_clean();
 

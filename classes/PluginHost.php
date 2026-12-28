@@ -285,7 +285,7 @@ class PluginHost {
 			//Debug::log("invoking: " . get_class($plugin) . "->$hook()", Debug::$LOG_VERBOSE);
 
 			try {
-				$plugin->$method(...$args);
+				$plugin->{$method}(...$args);
 			} catch (Exception $ex) {
 				user_error($ex, E_USER_WARNING);
 			} catch (Error $err) {
@@ -304,7 +304,7 @@ class PluginHost {
 
 		foreach ($this->get_hooks((string)$hook) as $plugin) {
 			try {
-				$result = $plugin->$method(...$args);
+				$result = $plugin->{$method}(...$args);
 
 				if ($result == $check)
 					return true;
@@ -330,7 +330,7 @@ class PluginHost {
 			//Debug::log("invoking: " . get_class($plugin) . "->$hook()", Debug::$LOG_VERBOSE);
 
 			try {
-				if ($callback($plugin->$method(...$args), $plugin))
+				if ($callback($plugin->{$method}(...$args), $plugin))
 					break;
 			} catch (Exception $ex) {
 				user_error($ex, E_USER_WARNING);
@@ -349,7 +349,7 @@ class PluginHost {
 
 		foreach ($this->get_hooks((string)$hook) as $plugin) {
 			try {
-				if ($callback($plugin->$method(...$args), $plugin))
+				if ($callback($plugin->{$method}(...$args), $plugin))
 					break;
 			} catch (Exception $ex) {
 				user_error($ex, E_USER_WARNING);
@@ -611,7 +611,7 @@ class PluginHost {
 		foreach ($this->get_commands() as $command => $data) {
 			if (isset($args[$command])) {
 				$command = str_replace("-", "", $command);
-				$data["class"]->$command($args);
+				$data["class"]->{$command}($args);
 			}
 		}
 	}

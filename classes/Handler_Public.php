@@ -816,7 +816,7 @@ class Handler_Public extends Handler {
 		if ($plugin) {
 			if (method_exists($plugin, $method)) {
 				if ($plugin->is_public_method($method)) {
-					$plugin->$method();
+					$plugin->{$method}();
 				} else {
 					user_error("PluginHandler[PUBLIC]: Requested private method '$method' of plugin '$plugin_name'.", E_USER_WARNING);
 					header("Content-Type: application/json");

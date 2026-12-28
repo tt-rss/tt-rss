@@ -105,13 +105,13 @@
 		}
 	}
 
-	function sigint_handler(): void {
+	function sigint_handler(): never {
 		Debug::log("[MASTER] SIG_INT received, shutting down master process.");
 		shutdown(posix_getpid());
 		die;
 	}
 
-	function task_sigint_handler(): void {
+	function task_sigint_handler(): never {
 		Debug::log("[TASK] SIG_INT received, shutting down task.");
 		task_shutdown();
 		die;
