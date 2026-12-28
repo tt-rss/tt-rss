@@ -330,6 +330,45 @@ final class FeedsCountersIntegrationTest extends DbTestCase {
         $this->assertCount(2, $label_entries, "Should contain seed label entries");
     }
 
+    public function test_counters_get_all_matches_individual_counters(): void {
+        $pdo = Db::pdo();
+
+        // archive everything in feed 3 (7 is unread, 8 is read and starred), leaving it without articles
+        $pdo->exec("UPDATE ttrss_user_entries SET feed_id = NULL WHERE ref_id IN (7, 8)");
+        $pdo->exec("UPDATE ttrss_user_entries SET marked = true WHERE ref_id = 1");
+        $pdo->exec("UPDATE ttrss_user_entries SET published = true WHERE ref_id IN (3, 4)");
+
+        $all = Counters::get_all();
+        $by_id = array_column(array_filter($all, fn ($entry) => !isset($entry['kind'])), null, 'id');
+
+        $this->assertSame(8, $by_id['global-unread']['counter']);
+
+        $expected = [
+            //                      unread, total
+            Feeds::FEED_ARCHIVED => [1, 2],
+            Feeds::FEED_STARRED => [1, 4],
+            Feeds::FEED_PUBLISHED => [1, 2],
+            Feeds::FEED_ALL => [8, 0],
+        ];
+
+        foreach ($expected as $id => [$unread, $total]) {
+            $this->assertSame($unread, $by_id[$id]['counter'], "unread of feed $id");
+            $this->assertSame($total, $by_id[$id]['auxcounter'], "total of feed $id");
+        }
+
+        // get_conditional() still queries feeds separately
+        $feeds_of = function (array $counters): array {
+            $feeds = array_column(array_filter($counters, fn ($entry) => isset($entry['ts'])), null, 'id');
+            ksort($feeds);
+            return $feeds;
+        };
+
+        $feeds = $feeds_of($all);
+
+        $this->assertSame([1, 2, 4], array_keys($feeds));
+        $this->assertSame($feeds_of(Counters::get_conditional([1, 2, 3, 4])), $feeds);
+    }
+
     // ── Counters::get_labels() ──
 
     public function test_counters_get_labels_returns_array(): void {
