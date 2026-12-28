@@ -52,6 +52,9 @@ class Db {
 		$pdo->query("set TIME ZONE 0");
 		$pdo->query("set cpu_tuple_cost = 0.5");
 
+		// the raised cpu_tuple_cost makes even fast queries exceed jit_above_cost, and compiling them takes longer than it saves
+		$pdo->query("set jit = off");
+
 		return $pdo;
 	}
 
