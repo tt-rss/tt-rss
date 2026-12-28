@@ -149,7 +149,7 @@ const	CommonDialogs = {
 													break;
 												case 1:
 													dialog.hide();
-													Notify.info(__("Subscribed to %s").replace("%s", feed_url));
+													Notify.info(__("Subscribed to %s").replace("%s", App.escapeHtml(feed_url)));
 
 													if (App.isPrefs())
 														dijit.byId("feedTree").reload();
