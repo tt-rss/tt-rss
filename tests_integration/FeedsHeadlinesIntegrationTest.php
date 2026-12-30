@@ -9,6 +9,32 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
         Prefs::set(Prefs::FRESH_ARTICLE_MAX_AGE, 999999, 1, null);
     }
 
+    public function test_force_update_does_not_modify_another_users_feed(): void {
+        $other_user = ORM::for_table('ttrss_users')->create();
+        $other_user->login = 'force-update-other-user';
+        $other_user->pwd_hash = 'SHA1:invalid';
+        $other_user->access_level = UserHelper::ACCESS_LEVEL_USER;
+        $other_user->save();
+
+        $feed_id = 100;
+        Db::pdo()->exec("INSERT INTO ttrss_feed_categories (id, owner_uid, title)
+            VALUES ($feed_id, {$other_user->id}, 'Other user category')");
+        Db::pdo()->exec("INSERT INTO ttrss_feeds
+            (id, owner_uid, title, feed_url, last_updated, last_update_started)
+            VALUES ($feed_id, 1, 'Victim feed', 'https://example.com/victim.xml',
+                '2099-01-01 00:00:00', '2099-01-01 00:00:00')");
+
+        $_SESSION['uid'] = (int) $other_user->id;
+        $method = new ReflectionMethod(Feeds::class, '_format_headlines_list');
+        $handler = new Feeds([]);
+
+        $method->invoke($handler, $feed_id, 'ForceUpdate', 'all', 30, true, 0, '', true);
+
+        $feed = ORM::for_table('ttrss_feeds')->find_one($feed_id);
+        $this->assertSame('2099-01-01 00:00:00', $feed->last_updated);
+        $this->assertSame('2099-01-01 00:00:00', $feed->last_update_started);
+    }
+
     /**
      * _get_headlines returns a 9-element array:
      * [0] PDOResult — headline rows

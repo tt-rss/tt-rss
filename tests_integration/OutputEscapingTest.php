@@ -38,6 +38,35 @@ final class OutputEscapingTest extends HandlerTestCase {
         $this->assertStringContainsString('mailto:a"x="y', $text);
     }
 
+    public function test_digest_does_not_expose_foreign_category_title(): void {
+        $other_user = ORM::for_table('ttrss_users')->create();
+        $other_user->login = 'digest-other-user';
+        $other_user->pwd_hash = 'SHA1:invalid';
+        $other_user->access_level = UserHelper::ACCESS_LEVEL_USER;
+        $other_user->save();
+
+        $category = ORM::for_table('ttrss_feed_categories')->create();
+        $category->owner_uid = $other_user->id;
+        $category->title = 'Private foreign category';
+        $category->save();
+
+        $feed = ORM::for_table('ttrss_feeds')->find_one(1);
+        $feed->cat_id = $category->id;
+        $feed->include_in_digest = true;
+        $feed->save();
+
+        Db::pdo()->exec('UPDATE ttrss_entries SET date_updated = NOW() WHERE id = 1');
+        Db::pdo()->exec('UPDATE ttrss_user_entries SET unread = true, score = 0 WHERE ref_id = 1');
+        Prefs::set(Prefs::ENABLE_FEED_CATS, true, 1, null);
+
+        [$html, $count, , $text] = Digest::prepare_headlines_digest(1);
+
+        $this->assertGreaterThan(0, $count);
+        $this->assertStringNotContainsString('Private foreign category', $html);
+        $this->assertStringNotContainsString('Private foreign category', $text);
+        $this->assertStringContainsString(__('Uncategorized'), $html);
+    }
+
     public function test_opml_import_cleans_titles_and_captions(): void {
         $this->import_opml('
             <outline text="&lt;b&gt;Cat&lt;/b&gt;"><outline text="&lt;b&gt;Feed&lt;/b&gt; A &amp;amp; B" xmlUrl="https://opml.example/feed"/></outline>
