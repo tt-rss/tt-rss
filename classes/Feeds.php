@@ -776,9 +776,11 @@ class Feeds extends Handler_Protected {
 
 					$sth = $pdo->prepare("UPDATE ttrss_user_entries
 						SET unread = false,last_read = NOW() WHERE (SELECT COUNT(*)
-							FROM ttrss_user_labels2, ttrss_entries WHERE article_id = ref_id AND id = ref_id AND $date_qpart AND $search_qpart) > 0
+							FROM ttrss_user_labels2, ttrss_entries WHERE article_id = ref_id AND id = ref_id
+								AND label_id IN (SELECT id FROM ttrss_labels2 WHERE owner_uid = ?)
+								AND $date_qpart AND $search_qpart) > 0
 							AND unread = true AND owner_uid = ?");
-					$sth->execute([$owner_uid]);
+					$sth->execute([$owner_uid, $owner_uid]);
 				}
 
 			} else if ($feed_id > 0) {
@@ -1276,7 +1278,8 @@ class Feeds extends Handler_Protected {
 
 			$sth = $pdo->prepare("SELECT COUNT(DISTINCT article_id) AS unread
 				FROM ttrss_user_entries ue, ttrss_user_labels2 l
-				WHERE article_id = ref_id AND unread IS true AND ue.owner_uid = :uid");
+				WHERE article_id = ref_id AND unread IS true AND ue.owner_uid = :uid
+					AND label_id IN (SELECT id FROM ttrss_labels2 WHERE owner_uid = :uid)");
 
 			$sth->execute(["uid" => $owner_uid]);
 
@@ -1537,7 +1540,8 @@ class Feeds extends Handler_Protected {
 
 				$ext_tables_part = "ttrss_labels2,ttrss_user_labels2,";
 
-				$query_strategy_part = "ttrss_labels2.id = ttrss_user_labels2.label_id AND
+				$query_strategy_part = "ttrss_labels2.owner_uid = " . $pdo->quote($owner_uid) . " AND
+						ttrss_labels2.id = ttrss_user_labels2.label_id AND
 						ttrss_user_labels2.article_id = ref_id";
 
 			}
@@ -2252,11 +2256,12 @@ class Feeds extends Handler_Protected {
 						break;
 					case 'label':
 						$sql_start = '(ttrss_entries.id ' . $not . ' IN (SELECT article_id FROM ttrss_user_labels2';
+						$sql_own_labels = ' WHERE label_id IN (SELECT id FROM ttrss_labels2 WHERE owner_uid = ' . $owner_uid . ')';
 						$sql_end = '))';
 						if ($keyword_value == 'true') {
-							$query_keywords[] = $sql_start . $sql_end;
+							$query_keywords[] = $sql_start . $sql_own_labels . $sql_end;
 						} else if ($keyword_value == 'false') {
-							$query_keywords[] = '(NOT ' . $sql_start . $sql_end . ')';
+							$query_keywords[] = '(NOT ' . $sql_start . $sql_own_labels . $sql_end . ')';
 						} else {
 							$label_id = Labels::find_id($keyword_value, $owner_uid);
 							if ($label_id) {

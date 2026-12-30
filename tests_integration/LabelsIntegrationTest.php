@@ -327,7 +327,7 @@ final class LabelsIntegrationTest extends DbTestCase {
         $this->assertNotEmpty($cacheBefore);
 
         // Clear it
-        Labels::clear_cache(1);
+        Labels::clear_cache(1, 1);
 
         $cacheAfter = $this->getLabelCache(1);
         $this->assertEquals('', $cacheAfter);
@@ -336,7 +336,79 @@ final class LabelsIntegrationTest extends DbTestCase {
     public function test_clear_cache_nonexistent_article(): void {
         // Should not throw even if article doesn't exist
         $this->expectNotToPerformAssertions();
-        Labels::clear_cache(99999);
+        Labels::clear_cache(99999, 1);
+    }
+
+    // ── Cross-user isolation ──────────────────────────────────────────────────
+
+    /**
+     * Create a second user who has a label, but no articles.
+     *
+     * @return array{int, int} user ID, label ID
+     */
+    private function createOtherUserWithLabel(): array {
+        $pdo = Db::pdo();
+        $uid = (int) $pdo->query("INSERT INTO ttrss_users (login, pwd_hash)
+            VALUES ('labels-other-user', '') RETURNING id")->fetchColumn();
+
+        Labels::create('other-label', '', '', $uid);
+
+        return [$uid, Labels::find_id('other-label', $uid)];
+    }
+
+    protected function tearDown(): void {
+        parent::tearDown();
+        Db::pdo()->exec("DELETE FROM ttrss_users WHERE login = 'labels-other-user'");
+    }
+
+    public function test_add_article_ignores_article_of_another_user(): void {
+        [$otherUid, $otherLabelId] = $this->createOtherUserWithLabel();
+        Db::pdo()->exec("UPDATE ttrss_user_entries SET label_cache = 'keep' WHERE ref_id = 1 AND owner_uid = 1");
+
+        Labels::add_article(1, 'other-label', $otherUid);
+
+        $this->assertEquals(0, $this->countUserLabels($otherLabelId, 1));
+        $this->assertEquals('keep', $this->getLabelCache(1));
+    }
+
+    public function test_label_changes_keep_cache_of_other_users_sharing_the_article(): void {
+        [$otherUid, $otherLabelId] = $this->createOtherUserWithLabel();
+        $pdo = Db::pdo();
+        $pdo->exec("INSERT INTO ttrss_user_entries (ref_id, uuid, owner_uid, tag_cache, label_cache)
+            VALUES (1, '', $otherUid, '', '')");
+        $pdo->exec("UPDATE ttrss_user_entries SET label_cache = 'keep' WHERE ref_id = 1 AND owner_uid = 1");
+
+        Labels::add_article(1, 'other-label', $otherUid);
+        $this->assertEquals(1, $this->countUserLabels($otherLabelId, 1));
+        $this->assertEquals('keep', $this->getLabelCache(1));
+
+        Labels::remove_article(1, 'other-label', $otherUid);
+        $this->assertEquals(0, $this->countUserLabels($otherLabelId, 1));
+        $this->assertEquals('keep', $this->getLabelCache(1));
+    }
+
+    public function test_labels_views_ignore_labels_of_other_users(): void {
+        [, $otherLabelId] = $this->createOtherUserWithLabel();
+        $pdo = Db::pdo();
+
+        // articles 1 and 2 are unread and belong to uid=1, who only labeled the second one
+        $pdo->exec("INSERT INTO ttrss_user_labels2 (label_id, article_id) VALUES ($otherLabelId, 1), (1, 2)");
+
+        $headline_ids = function (array $params): array {
+            $rows = Feeds::_get_headlines(['view_mode' => '', 'limit' => 30, ...$params])[0]->fetchAll();
+            return array_map(intval(...), array_column($rows, 'id'));
+        };
+
+        $this->assertEquals(1, Feeds::_get_cat_unread(Feeds::CATEGORY_LABELS, 1));
+        $this->assertEquals([2], $headline_ids(['feed' => Feeds::CATEGORY_LABELS, 'cat_view' => true]));
+        $this->assertEquals([2], $headline_ids(['feed' => Feeds::FEED_ALL, 'search' => 'label:true']));
+        $this->assertContains(1, $headline_ids(['feed' => Feeds::FEED_ALL, 'search' => 'label:false']));
+
+        Feeds::_catchup((string) Feeds::CATEGORY_LABELS, true, 1);
+
+        $unread = $pdo->query('SELECT ref_id FROM ttrss_user_entries
+            WHERE owner_uid = 1 AND unread = true AND ref_id IN (1, 2)')->fetchAll(PDO::FETCH_COLUMN);
+        $this->assertEquals([1], $unread);
     }
 
     // ── update_cache() ────────────────────────────────────────────────────────

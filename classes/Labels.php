@@ -79,7 +79,7 @@ class Labels
 		$pdo = Db::pdo();
 
 		if ($force)
-			self::clear_cache($id);
+			self::clear_cache($id, $owner_uid);
 
 		if (!$labels)
 			$labels = Article::_get_labels($id);
@@ -92,13 +92,13 @@ class Labels
 
 	}
 
-	static function clear_cache(int $id): void	{
+	static function clear_cache(int $id, int $owner_uid): void	{
 
 		$pdo = Db::pdo();
 
 		$sth = $pdo->prepare("UPDATE ttrss_user_entries SET
-			label_cache = '' WHERE ref_id = ?");
-		$sth->execute([$id]);
+			label_cache = '' WHERE ref_id = ? AND owner_uid = ?");
+		$sth->execute([$id, $owner_uid]);
 
 	}
 
@@ -117,7 +117,7 @@ class Labels
 
 		$sth->execute([$label_id, $id]);
 
-		self::clear_cache($id);
+		self::clear_cache($id, $owner_uid);
 	}
 
 	static function add_article(int $id, string $label, int $owner_uid): void {
@@ -127,6 +127,12 @@ class Labels
 		if (!$label_id) return;
 
 		$pdo = Db::pdo();
+
+		$sth = $pdo->prepare("SELECT 1 FROM ttrss_user_entries
+			WHERE ref_id = ? AND owner_uid = ? LIMIT 1");
+		$sth->execute([$id, $owner_uid]);
+
+		if (!$sth->fetch()) return;
 
 		$sth = $pdo->prepare("SELECT
 				article_id FROM ttrss_labels2, ttrss_user_labels2
@@ -145,7 +151,7 @@ class Labels
 			$sth->execute([$label_id, $id]);
 		}
 
-		self::clear_cache($id);
+		self::clear_cache($id, $owner_uid);
 
 	}
 
