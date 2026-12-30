@@ -343,6 +343,76 @@ final class FeedsHeadlinesIntegrationTest extends DbTestCase {
         $this->assertEquals(8, count($headlines), "Category Technology should have 8 articles");
     }
 
+    /** @return array<int, int> */
+    private function category_headline_ids(array $params): array {
+        [$res] = Feeds::_get_headlines($params + [
+            "feed" => 1, // Technology
+            "cat_view" => true,
+            "owner_uid" => 1,
+            "override_order" => "date_entered, updated",
+        ]);
+
+        return array_map(intval(...), array_column($res->fetchAll(PDO::FETCH_ASSOC), "id"));
+    }
+
+    public function test_get_headlines_cat_view_unread(): void {
+        // 3 and 8 are read, 9 and up are in another category
+        $expected = Db::pdo()->query("SELECT id FROM ttrss_entries WHERE id IN (1, 2, 4, 5, 6, 7)
+            ORDER BY date_entered, updated")->fetchAll(PDO::FETCH_COLUMN);
+
+        $this->assertSame($expected, $this->category_headline_ids(["view_mode" => "unread"]));
+        $this->assertSame($expected, $this->category_headline_ids(["view_mode" => "adaptive"]));
+        $this->assertSame(array_slice($expected, 2, 3),
+            $this->category_headline_ids(["view_mode" => "unread", "limit" => 3, "offset" => 2]));
+        $this->assertSame([], $this->category_headline_ids(["view_mode" => "unread", "owner_uid" => 2]));
+    }
+
+    public function test_get_headlines_cat_view_adaptive_without_unread(): void {
+        Db::pdo()->exec("UPDATE ttrss_user_entries SET unread = false");
+
+        $this->assertCount(8, $this->category_headline_ids(["view_mode" => "adaptive"]));
+        $this->assertSame([], $this->category_headline_ids(["view_mode" => "unread"]));
+    }
+
+    /** the unread articles are only selected first if there aren't too many of them */
+    public function test_get_headlines_cat_view_many_unread(): void {
+        $params = ["view_mode" => "unread", "limit" => 6];
+        $expected = $this->category_headline_ids($params);
+        $this->assertCount(6, $expected);
+
+        $pdo = Db::pdo();
+        $pdo->exec("INSERT INTO ttrss_entries (id, title, guid, link, updated, content, content_hash, date_entered, date_updated)
+            SELECT id, 'many', 'many-' || id, '', NOW() - id * INTERVAL '1 second', '', '', NOW(), NOW()
+            FROM generate_series(1001, 1000 + " . Feeds::UNREAD_FIRST_LIMIT . ") AS id");
+        $pdo->exec("INSERT INTO ttrss_user_entries (ref_id, uuid, feed_id, owner_uid, unread, tag_cache, label_cache)
+            SELECT id, '', 1, 1, id != 1002, '', '' FROM ttrss_entries WHERE title = 'many'");
+
+        $this->assertSame($expected, $this->category_headline_ids($params));
+
+        // newest first is handled differently
+        $params = ["view_mode" => "unread", "limit" => 3, "override_order" => "updated DESC"];
+        $this->assertSame([1001, 1003, 1004], $this->category_headline_ids($params));
+        $this->assertSame([1004, 1005, 1006], $this->category_headline_ids($params + ["offset" => 2]));
+    }
+
+    public function test_get_headlines_cat_view_same_date_without_distinct(): void {
+        Prefs::set(Prefs::HEADLINES_NO_DISTINCT, true, 1, null);
+        Db::pdo()->exec("UPDATE ttrss_entries SET updated = '2026-05-25'");
+
+        $params = ["view_mode" => "unread", "limit" => 2, "override_order" => "updated DESC"];
+
+        $this->assertSame([1, 2], $this->category_headline_ids($params));
+        $this->assertSame([4, 5], $this->category_headline_ids($params + ["offset" => 2]));
+        $this->assertSame([6, 7], $this->category_headline_ids($params + ["offset" => 4]));
+    }
+
+    public function test_get_headlines_cat_view_no_feeds(): void {
+        Db::pdo()->exec("UPDATE ttrss_feeds SET cat_id = 2");
+
+        $this->assertSame([], $this->category_headline_ids(["view_mode" => "all"]));
+        $this->assertSame([], $this->category_headline_ids(["view_mode" => "unread"]));
+    }
+
     public function test_get_headlines_cat_view_uncategorized(): void {
         $params = [
             "feed" => Feeds::CATEGORY_UNCATEGORIZED,

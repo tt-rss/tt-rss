@@ -46,6 +46,9 @@ class Feeds extends Handler_Protected {
 	const NEVER_GROUP_FEEDS = [ Feeds::FEED_RECENTLY_READ, Feeds::FEED_ARCHIVED ];
 	const NEVER_GROUP_BY_DATE = [ Feeds::FEED_PUBLISHED, Feeds::FEED_STARRED, Feeds::FEED_FRESH ];
 
+	/** categories with fewer unread articles than this get their headlines by selecting those articles first */
+	const UNREAD_FIRST_LIMIT = 10000;
+
 	function csrf_ignore(string $method): bool {
 		return $method === 'index';
 	}
@@ -1443,6 +1446,7 @@ class Feeds extends Handler_Protected {
 		$since_id_part = $since_id ? ('ttrss_entries.id > ' . $pdo->quote($since_id) . ' AND ') : '';
 
 		$view_query_part = "";
+		$unread_only = $view_mode == 'unread' && $feed != Feeds::FEED_RECENTLY_READ;
 
 		if ($view_mode == "adaptive") {
 			if ($search) {
@@ -1455,9 +1459,7 @@ class Feeds extends Handler_Protected {
 				if ($cat_view && $feed > 0 && $include_children)
 					$unread += self::_get_cat_children_unread($feed);
 
-				if ($unread > 0) {
-					$view_query_part = " unread = true AND ";
-				}
+				$unread_only = $unread > 0;
 			}
 		}
 
@@ -1465,7 +1467,7 @@ class Feeds extends Handler_Protected {
 			$view_mode == 'marked' => ' marked = true AND ',
 			$view_mode == 'has_note' => " (note IS NOT NULL AND note != '') AND ",
 			$view_mode == 'published' => ' published = true AND ',
-			$view_mode == 'unread' && $feed != Feeds::FEED_RECENTLY_READ => ' unread = true AND ',
+			$unread_only => ' unread = true AND ',
 			default => $view_query_part,
 		};
 
@@ -1473,6 +1475,8 @@ class Feeds extends Handler_Protected {
 			$limit_query_part = 'LIMIT ' . (int) $limit;
 
 		$allow_archived = false;
+		$unread_first = false;
+		$many_unread = false;
 
 		$vfeed_query_part = "";
 
@@ -1484,21 +1488,30 @@ class Feeds extends Handler_Protected {
 		} else if ($feed > 0) {
 
 			if ($cat_view) {
+				$cat_ids = [(int)$feed];
 
-				if ($feed > 0) {
-					if ($include_children) {
-						# sub-cats
-						$subcats = implode(',',
-							array_map(intval(...), [...self::_get_child_cats($feed, $owner_uid), $feed]));
+				if ($include_children)
+					array_push($cat_ids, ...array_map(intval(...), self::_get_child_cats($feed, $owner_uid)));
 
-						$query_strategy_part = "cat_id IN ($subcats)";
+				$feeds = ORM::for_table('ttrss_feeds')
+					->select('id')
+					->where('owner_uid', $owner_uid)
+					->where_in('cat_id', $cat_ids)
+					->find_array();
 
-					} else {
-						$query_strategy_part = "cat_id = " . $pdo->quote((string)$feed);
-					}
+				$feed_ids = implode(',', array_map(intval(...), array_column($feeds, 'id')));
 
-				} else {
-					$query_strategy_part = "cat_id IS NULL";
+				// the planner can only estimate the number of matching articles if it knows the feeds
+				$query_strategy_part = $feed_ids ? "feed_id IN ($feed_ids)" : 'false';
+
+				if ($feed_ids && $unread_only && !$search && !$override_strategy) {
+					$sth = $pdo->prepare("SELECT COUNT(*) FROM (SELECT 1 FROM ttrss_user_entries
+						WHERE owner_uid = ? AND unread = true AND $query_strategy_part
+						LIMIT " . self::UNREAD_FIRST_LIMIT . ") AS unread_entries");
+					$sth->execute([$owner_uid]);
+
+					$unread_first = $sth->fetchColumn() < self::UNREAD_FIRST_LIMIT;
+					$many_unread = !$unread_first;
 				}
 
 				$vfeed_query_part = "ttrss_feeds.title AS feed_title,";
@@ -1715,6 +1728,22 @@ class Feeds extends Handler_Protected {
 					}
 				}
 			}
+
+			if ($unread_first) {
+				// start from the few unread articles ('OFFSET 0' keeps this from being merged into the outer query),
+				// otherwise most of 'ttrss_entries' might get read in order until enough of them are found
+				$from_qpart = "ttrss_entries JOIN (SELECT * FROM ttrss_user_entries
+						WHERE owner_uid = ".$pdo->quote($owner_uid)." AND unread = true AND $query_strategy_part
+						OFFSET 0) AS ttrss_user_entries ON (ref_id = ttrss_entries.id), ttrss_feeds";
+			} else if ($many_unread && $order_by == 'updated DESC') {
+				// the planner assumes that every feed has the same share of unread articles, so it may expect far too few
+				// and sort them all instead of reading the newest ones in order ('COALESCE' hides the column's statistics)
+				$view_query_part = ' COALESCE(unread, false) AND ';
+			}
+
+			// without DISTINCT the order of articles with the same date is undefined and might change between pages
+			if ($cat_view && $feed > 0 && !$distinct_qpart)
+				$order_by .= ', ttrss_entries.id';
 
 			$query = "SELECT $distinct_qpart
 						ttrss_entries.id AS id,
