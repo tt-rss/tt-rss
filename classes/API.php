@@ -145,8 +145,13 @@ class API extends Handler {
 		$categories = ORM::for_table('ttrss_feed_categories')
 			->select_many('id', 'title', 'order_id')
 			->select_many_expr([
-				'num_feeds' => '(SELECT COUNT(id) FROM ttrss_feeds WHERE ttrss_feed_categories.id IS NOT NULL AND cat_id = ttrss_feed_categories.id)',
-				'num_cats' => '(SELECT COUNT(id) FROM ttrss_feed_categories AS c2 WHERE c2.parent_cat = ttrss_feed_categories.id)',
+				'num_feeds' => '(SELECT COUNT(f.id) FROM ttrss_feeds AS f
+					WHERE ttrss_feed_categories.id IS NOT NULL
+						AND f.cat_id = ttrss_feed_categories.id
+						AND f.owner_uid = ttrss_feed_categories.owner_uid)',
+				'num_cats' => '(SELECT COUNT(c2.id) FROM ttrss_feed_categories AS c2
+					WHERE c2.parent_cat = ttrss_feed_categories.id
+						AND c2.owner_uid = ttrss_feed_categories.owner_uid)',
 			])
 			->where('owner_uid', $_SESSION['uid']);
 

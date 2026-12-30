@@ -114,9 +114,11 @@ class Digest
 			FROM
 				ttrss_user_entries,ttrss_entries,ttrss_feeds
 			LEFT JOIN
-				ttrss_feed_categories ON (cat_id = ttrss_feed_categories.id)
+				ttrss_feed_categories ON (cat_id = ttrss_feed_categories.id
+					AND ttrss_feed_categories.owner_uid = :user_id)
 			WHERE
 				ref_id = ttrss_entries.id AND feed_id = ttrss_feeds.id
+				AND ttrss_feeds.owner_uid = :user_id
 				AND include_in_digest = true
 				AND ttrss_entries.date_updated > NOW() - INTERVAL '$days day'
 				AND ttrss_user_entries.owner_uid = :user_id

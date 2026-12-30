@@ -76,11 +76,11 @@ class Feeds extends Handler_Protected {
 
 		$method_split = explode(":", $method);
 
-		if ($method == "ForceUpdate" && $feed > 0 && is_numeric($feed)) {
-            $sth = $this->pdo->prepare("UPDATE ttrss_feeds
-                            SET last_updated = '1970-01-01', last_update_started = '1970-01-01'
-                            WHERE id = ?");
-            $sth->execute([$feed]);
+		if (!$cat_view && $method == "ForceUpdate" && $feed > 0 && is_numeric($feed)) {
+			$sth = $this->pdo->prepare("UPDATE ttrss_feeds
+				SET last_updated = '1970-01-01', last_update_started = '1970-01-01'
+				WHERE id = ? AND owner_uid = ?");
+			$sth->execute([$feed, $_SESSION['uid']]);
 		}
 
 		if ($method_split[0] == "MarkAllReadGR")  {
@@ -90,8 +90,8 @@ class Feeds extends Handler_Protected {
 		// FIXME: might break tag display?
 
 		if (is_numeric($feed) && $feed > 0 && !$cat_view) {
-			$sth = $this->pdo->prepare("SELECT id FROM ttrss_feeds WHERE id = ? LIMIT 1");
-			$sth->execute([$feed]);
+			$sth = $this->pdo->prepare("SELECT id FROM ttrss_feeds WHERE id = ? AND owner_uid = ? LIMIT 1");
+			$sth->execute([$feed, $_SESSION['uid']]);
 
 			if (!$sth->fetch()) {
 				$reply['content'] = "<div align='center'>".__('Feed not found.')."</div>";
@@ -983,7 +983,9 @@ class Feeds extends Handler_Protected {
 	 * 9 - Invalid argument value provided (e.g. update_interval 9000).  URL has a dedicated code (2).
 	 */
 	static function _subscribe(string $url, int $cat_id = 0, string $auth_login = '', string $auth_pass = '', int $update_interval = 0, bool $is_html_retry = false): array {
-		// TODO: also validate $cat_id
+		if (!self::_is_valid_cat_id($cat_id, $_SESSION['uid']))
+			return ['code' => 9, 'parameters' => ['cat_id']];
+
 		if (!in_array($update_interval, array_keys(Feeds::_get_update_intervals())))
 			return ['code' => 9, 'parameters' => ['update_interval']];
 
@@ -1967,6 +1969,15 @@ class Feeds extends Handler_Protected {
 		return preg_match("/<html|DOCTYPE html/i", substr($content, 0, 8192)) !== 0;
 	}
 
+	static function _is_valid_cat_id(int $cat_id, int $owner_uid): bool {
+		if ($cat_id === Feeds::CATEGORY_UNCATEGORIZED)
+			return true;
+
+		return ORM::for_table('ttrss_feed_categories')
+			->where(['id' => $cat_id, 'owner_uid' => $owner_uid])
+			->count() > 0;
+	}
+
 	static function _remove_cat(int $id, int $owner_uid): void {
 		$cat = ORM::for_table('ttrss_feed_categories')
 			->where('owner_uid', $owner_uid)
@@ -1977,6 +1988,8 @@ class Feeds extends Handler_Protected {
 	}
 
 	static function _add_cat(string $title, int $owner_uid, ?int $parent_cat = null, int $order_id = 0): bool {
+		if ($parent_cat !== null && !self::_is_valid_cat_id($parent_cat, $owner_uid))
+			return false;
 
 		$cat = ORM::for_table('ttrss_feed_categories')
 			->where(['owner_uid' => $owner_uid, 'parent_cat' => $parent_cat, 'title' => $title])

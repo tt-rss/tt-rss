@@ -65,6 +65,37 @@ final class ApiTest extends IntegrationTestCase {
         }
     }
 
+    public function test_getCategories_ignores_foreign_children_and_feeds() : void {
+        $other_user = ORM::for_table('ttrss_users')->create();
+        $other_user->login = 'api-other-user';
+        $other_user->pwd_hash = 'SHA1:invalid';
+        $other_user->access_level = UserHelper::ACCESS_LEVEL_USER;
+        $other_user->save();
+
+        $category = ORM::for_table('ttrss_feed_categories')->create();
+        $category->owner_uid = 1;
+        $category->title = 'Owner category';
+        $category->save();
+
+        $foreign_child = ORM::for_table('ttrss_feed_categories')->create();
+        $foreign_child->owner_uid = $other_user->id;
+        $foreign_child->parent_cat = $category->id;
+        $foreign_child->title = 'Foreign child';
+        $foreign_child->save();
+
+        $foreign_feed = ORM::for_table('ttrss_feeds')->create();
+        $foreign_feed->owner_uid = $other_user->id;
+        $foreign_feed->cat_id = $category->id;
+        $foreign_feed->title = 'Foreign feed';
+        $foreign_feed->feed_url = 'https://example.com/foreign-feed.xml';
+        $foreign_feed->save();
+
+        $resp = $this->api(['op' => 'getCategories']);
+        $this->common_assertions($resp);
+
+        $this->assertNotContains((int) $category->id, array_column($resp['content'], 'id'));
+    }
+
     public function test_getFeedTree() : void {
         $resp = $this->api(["op" => "getFeedTree"]);
 
