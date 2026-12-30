@@ -58,7 +58,7 @@ final class PrefFeedsIntegrationTest extends DbTestCase {
 
         $this->assertSame([
             'code' => 9,
-            'parameters' => ['category_id'],
+            'parameters' => ['cat_id'],
         ], $result);
         $this->assertFalse(ORM::for_table('ttrss_feeds')
             ->where('feed_url', $feed_url)
