@@ -196,11 +196,11 @@ final class SchedulerIntegrationTest extends DbTestCase {
             }
         );
 
-        // Set last_run to yesterday — @yearly next run is in the future
+        // The task just ran, so its next @yearly run is in the future (an earlier last_run would make it due on January 1st)
         $pdo = Db::pdo();
         $pdo->exec("
             INSERT INTO ttrss_scheduled_tasks (task_name, last_duration, last_rc, last_run, last_cron_expression)
-            VALUES ('not_due_task', 0, 0, NOW() - INTERVAL '1 day', '@yearly')
+            VALUES ('not_due_task', 0, 0, NOW(), '@yearly')
         ");
 
         $scheduler->run_due_tasks();
