@@ -62,6 +62,29 @@ final class FeedsNestedCategoriesIntegrationTest extends DbTestCase {
         $this->assertEquals(0, Feeds::_get_cat_children_unread(2, 1));
     }
 
+    public function test_get_headlines_include_children(): void {
+        $headline_ids = function (int $cat, string $view_mode, bool $include_children): array {
+            [$res] = Feeds::_get_headlines([
+                "feed" => $cat,
+                "cat_view" => true,
+                "view_mode" => $view_mode,
+                "include_children" => $include_children,
+                "owner_uid" => 1,
+            ]);
+
+            $ids = array_map(intval(...), array_column($res->fetchAll(PDO::FETCH_ASSOC), "id"));
+            sort($ids);
+
+            return $ids;
+        };
+
+        $this->assertSame([1, 2, 4, 5, 6], $headline_ids(1, "unread", false));
+        $this->assertSame([1, 2, 4, 5, 6, 7, 9, 10], $headline_ids(1, "unread", true));
+        $this->assertSame([7, 9, 10], $headline_ids(10, "adaptive", true));
+        $this->assertSame([7, 8, 9, 10, 11], $headline_ids(10, "all", true));
+        $this->assertSame([], $headline_ids(12, "all", true));
+    }
+
     public function test_counters_get_all_sums_descendants(): void {
         $cats = $this->cat_counters(Counters::get_all());
 
