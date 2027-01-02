@@ -606,6 +606,7 @@ class UrlHelper {
 			GuzzleHttp\RequestOptions::TIMEOUT => $timeout ?: Config::get(Config::FILE_FETCH_TIMEOUT),
 			GuzzleHttp\RequestOptions::HEADERS => [
 				'User-Agent' => $useragent ?: Config::get_user_agent(),
+				'Accept' => $http_accept ?: '*/*',
 			],
 			'curl' => [],
 		];
@@ -628,9 +629,6 @@ class UrlHelper {
 
 		if ($last_modified && !$post_query)
 			$req_options[GuzzleHttp\RequestOptions::HEADERS]['If-Modified-Since'] = $last_modified;
-
-		if ($http_accept)
-			$req_options[GuzzleHttp\RequestOptions::HEADERS]['Accept'] = $http_accept;
 
 		if ($encoding)
 			$req_options[GuzzleHttp\RequestOptions::HEADERS]['Accept-Encoding'] = $encoding;

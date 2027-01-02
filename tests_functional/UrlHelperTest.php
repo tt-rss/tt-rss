@@ -293,6 +293,21 @@ final class UrlHelperTest extends TestCase {
     }
 
     // ------------------------------------------------------------------------
+    // fetch
+    // ------------------------------------------------------------------------
+
+    public function test_fetch_sends_accept_header(): void {
+        $mock = new MockHandler([new Response(200, [], 'a'), new Response(200, [], 'b')]);
+        UrlHelper::$client = new Client(['handler' => HandlerStack::create($mock)]);
+
+        UrlHelper::fetch(['url' => 'https://example.com/feed']);
+        $this->assertSame('*/*', $mock->getLastRequest()->getHeaderLine('Accept'));
+
+        UrlHelper::fetch(['url' => 'https://example.com/feed', 'http_accept' => 'image/*']);
+        $this->assertSame('image/*', $mock->getLastRequest()->getHeaderLine('Accept'));
+    }
+
+    // ------------------------------------------------------------------------
     // url_to_youtube_vid
     // ------------------------------------------------------------------------
 
