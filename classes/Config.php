@@ -157,13 +157,13 @@ class Config {
 	/** default sleep interval between feed updates (sec) */
 	const DAEMON_SLEEP_INTERVAL = "DAEMON_SLEEP_INTERVAL";
 
-	/** do not cache files larger than that (bytes) */
+	/** do not cache files larger than that (bytes, after decompression) */
 	const MAX_CACHE_FILE_SIZE = "MAX_CACHE_FILE_SIZE";
 
-	/** do not download files larger than that (bytes) */
+	/** do not download files larger than that (bytes, after decompression) */
 	const MAX_DOWNLOAD_FILE_SIZE = "MAX_DOWNLOAD_FILE_SIZE";
 
-	/** max file size for downloaded favicons (bytes) */
+	/** max file size for downloaded favicons (bytes, after decompression) */
 	const MAX_FAVICON_FILE_SIZE = "MAX_FAVICON_FILE_SIZE";
 
 	/** max age in days for various automatically cached (temporary) files */
