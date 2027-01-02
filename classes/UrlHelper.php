@@ -653,6 +653,23 @@ class UrlHelper {
 			$req_options[GuzzleHttp\RequestOptions::FORM_PARAMS] = $post_query;
 
 		if ($max_size) {
+			// `progress` and 'Content-Length' only cover what is transferred, which can be far smaller than the decompressed content.
+			// Only the sink sees the latter.
+			$body_handle = GuzzleHttp\Psr7\Utils::tryFopen('php://temp', 'w+');
+			$body_stream = GuzzleHttp\Psr7\Utils::streamFor($body_handle);
+
+			$req_options[GuzzleHttp\RequestOptions::SINK] = GuzzleHttp\Psr7\FnStream::decorate($body_stream, [
+				'write' => function(string $data) use ($body_stream, $max_size, $url): int {
+					if ($body_stream->tell() + strlen($data) > $max_size) {
+						Debug::log("[UrlHelper] fetch error: max size of $max_size bytes exceeded by the (decompressed) content of $url .  Aborting.",
+							Debug::LOG_VERBOSE);
+						throw new \LengthException("Download exceeded size limit");
+					}
+
+					return $body_stream->write($data);
+				},
+			]);
+
 			$req_options[GuzzleHttp\RequestOptions::PROGRESS] = function($download_size, $downloaded, $upload_size, $uploaded) use(&$max_size, $url) {
 				//Debug::log("[curl progressfunction] $downloaded $max_size", Debug::$LOG_EXTENDED);
 
@@ -663,7 +680,11 @@ class UrlHelper {
 			};
 
 			# Alternative/supplement to `progress` checking
-			$req_options[GuzzleHttp\RequestOptions::ON_HEADERS] = function(ResponseInterface $response) use(&$max_size, $url) {
+			$req_options[GuzzleHttp\RequestOptions::ON_HEADERS] = function(ResponseInterface $response) use(&$max_size, $url, $body_handle, $body_stream) {
+				// the sink is shared by all hops, so drop the body of a preceding redirect
+				ftruncate($body_handle, 0);
+				$body_stream->rewind();
+
 				$content_length = $response->getHeaderLine('Content-Length');
 				if ($content_length > $max_size) {
 					Debug::log("[UrlHelper] fetch error: server indicated (via 'Content-Length: {$content_length}') max size of $max_size bytes " .
