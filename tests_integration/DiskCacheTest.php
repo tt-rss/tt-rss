@@ -567,8 +567,85 @@ final class DiskCacheTest extends DbTestCase {
     }
 
     // ──────────────────────────────────────────────────────────────────────
-    // L. Helper methods
+    // L. Unauthenticated access — Handler_Public::cached()
     // ──────────────────────────────────────────────────────────────────────
+
+    #[\PHPUnit\Framework\Attributes\TestWith(['images', 'da39a3ee5e6b4b0d3255bfef95601890afd80709'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['images', 'da39a3ee5e6b4b0d3255bfef95601890afd80709-600'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['starred-images', '123-da39a3ee5e6b4b0d3255bfef95601890afd80709'])]
+    public function test_cached_serves_files_from_public_dirs(string $dir, string $filename): void {
+        DiskCache::instance($dir)->put($filename, $this->getPngData());
+
+        $this->assertSame($this->getPngData(), $this->requestCached("$dir/$filename"));
+    }
+
+    #[\PHPUnit\Framework\Attributes\TestWith(['attacker-dir/x'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['feeds/x'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['<b>images/x'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['attacker-dir'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['images/'])]
+    #[\PHPUnit\Framework\Attributes\TestWith([''])]
+    #[\PHPUnit\Framework\Attributes\TestWith([null])]
+    #[\PHPUnit\Framework\Attributes\TestWith([['images/x']])]
+    public function test_cached_rejects_invalid_paths_without_creating_directories(mixed $file): void {
+        $this->assertSame('File not found.', $this->requestCached($file));
+        $this->assertSame([], glob($this->testCacheBase . '/*'));
+    }
+
+    public function test_cached_does_not_serve_files_outside_cache_dir(): void {
+        file_put_contents($this->testCacheBase . '/outside', $this->getPngData());
+        mkdir($this->testCacheBase . '/nested');
+        Config::set(Config::CACHE_DIR, $this->testCacheBase . '/nested');
+
+        $this->assertSame('File not found.', $this->requestCached('../outside'));
+    }
+
+    #[\PHPUnit\Framework\Attributes\TestWith(['.'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['..'])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['foo/..'])]
+    public function test_instance_rejects_dot_directories(string $dir): void {
+        $this->expectException(InvalidArgumentException::class);
+
+        DiskCache::instance($dir);
+    }
+
+    public function test_instance_with_empty_dir_uses_cache_root(): void {
+        $images = DiskCache::instance('images');
+        $images->put('old', 'data');
+        touch($images->get_full_path('old'), time() - 31 * 86400);
+
+        DiskCache::instance('')->expire_all();
+
+        $this->assertFalse($images->exists('old'));
+    }
+
+    // ──────────────────────────────────────────────────────────────────────
+    // M. Helper methods
+    // ──────────────────────────────────────────────────────────────────────
+
+    private function getPngData(): string {
+        return base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+    }
+
+    private function requestCached(mixed $file): string {
+        $orig_get = $_GET;
+        $orig_server = $_SERVER;
+
+        $_GET = $file === null ? [] : ['file' => $file];
+        $_SERVER['SERVER_PROTOCOL'] = 'HTTP/1.1';
+
+        ob_start();
+
+        try {
+            (new Handler_Public([]))->cached();
+        } finally {
+            $output = (string) ob_get_clean();
+            $_GET = $orig_get;
+            $_SERVER = $orig_server;
+        }
+
+        return $output;
+    }
 
     private function removeDir(string $dir): void {
         if (!is_dir($dir)) {

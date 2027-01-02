@@ -18,7 +18,13 @@ class Cache_Local implements Cache_Adapter {
 		if ($cache_dir[0] != '/')
 			$cache_dir = dirname(__DIR__) . "/$cache_dir";
 
-		$this->dir = $cache_dir . "/" . basename(clean($dir));
+		// an empty name is allowed, and refers to CACHE_DIR itself (e.g. for expire_all())
+		$dir_name = basename(clean($dir));
+
+		if (in_array($dir_name, ['.', '..'], true))
+			throw new InvalidArgumentException("Invalid cache directory name: $dir_name");
+
+		$this->dir = "$cache_dir/$dir_name";
 
 		$this->make_dir();
 	}

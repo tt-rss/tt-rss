@@ -765,19 +765,25 @@ class Handler_Public extends Handler {
 	}
 
 	function cached(): void {
-		[$cache_dir, $filename] = explode("/", $_GET["file"], 2);
+		$file = $_GET['file'] ?? '';
+
+		[$cache_dir, $filename] = is_string($file) ? array_pad(explode('/', $file, 2), 2, '') : ['', ''];
 
 		// we do not allow files with extensions at the moment
-		$filename = str_replace(".", "", $filename);
+		$filename = str_replace('.', '', basename($filename));
 
-		$cache = DiskCache::instance($cache_dir);
+		// This endpoint is unauthenticated and instantiating DiskCache may create the directory, so check this first.
+		if ($filename !== '' && in_array($cache_dir, DiskCache::PUBLIC_DIRS, true)) {
+			$cache = DiskCache::instance($cache_dir);
 
-		if ($cache->exists($filename)) {
-			$cache->send($filename);
-		} else {
-			header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
-			echo "File not found.";
+			if ($cache->exists($filename)) {
+				$cache->send($filename);
+				return;
+			}
 		}
+
+		header($_SERVER["SERVER_PROTOCOL"]." 404 Not Found");
+		echo "File not found.";
 	}
 
 	function feed_icon() : void {

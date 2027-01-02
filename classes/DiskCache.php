@@ -1,5 +1,12 @@
 <?php
 class DiskCache implements Cache_Adapter {
+	/**
+	 * Cache directories with content that can be requested without authentication (i.e. via `get_url()`).
+	 *
+	 * @see Handler_Public::cached()
+	 */
+	const PUBLIC_DIRS = ['images', 'starred-images'];
+
 	private Cache_Adapter $adapter;
 
 	/** @var array<string, DiskCache> $instances */
@@ -395,6 +402,7 @@ class DiskCache implements Cache_Adapter {
 		return $mimetype ? ($this->mimeMap[$mimetype] ?? '') : '';
 	}
 
+	/** The returned URL only works for caches in `PUBLIC_DIRS`. */
 	public function get_url(string $filename): string {
 		return Config::get_self_url() . "/public.php?op=cached&file=" . basename($this->adapter->get_dir()) . "/" . basename($filename);
 	}
